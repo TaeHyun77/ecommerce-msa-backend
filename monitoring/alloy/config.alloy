@@ -1,0 +1,55 @@
+// 서비스 로그 파일(JSON)을 읽어 WARN 이상만 Loki로 보낸다
+// - /logs            : docker compose --profile app으로 띄운 서비스의 로그
+// - /modules/*/logs  : IDE나 bootRun으로 띄운 서비스의 로그 (테스트 로그는 build/test-logs로 분리되어 수집되지 않음)
+local.file_match "app_logs" {
+  path_targets = [
+    {"__path__" = "/logs/*.log"},
+    {"__path__" = "/modules/*/logs/*.log"},
+  ]
+  sync_period = "5s"
+}
+
+loki.source.file "app_logs" {
+  targets    = local.file_match.app_logs.targets
+  forward_to = [loki.process.app_logs.receiver]
+  // 처음 보는 파일도 처음부터 읽음 - 끝부터 읽으면 Alloy가 내려가 있던 동안 쓰인 줄과 새 파일의 첫 줄이 빠짐
+  // 옛 로그가 들어와도 저장 시각이 로그 시각이라 최근 5분 기준 알림에는 잡히지 않음
+}
+
+loki.process "app_logs" {
+  stage.json {
+    expressions = {
+      level     = "level",
+      service   = "service",
+      timestamp = "\"@timestamp\"",
+    }
+  }
+
+  // INFO 이하는 파일에만 남기고 Loki로 보내지 않음 - 규칙: 급증 여부를 봐야 하는 실패만 WARN 이상으로 지정
+  stage.drop {
+    source     = "level"
+    expression = "^(TRACE|DEBUG|INFO)$"
+  }
+
+  // 수집 시각이 아니라 로그가 남은 시각으로 저장
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+
+  // 라벨은 값 종류가 적은 것만 - requestId, uri, errorCode는 라벨이 아니라 본문 JSON 필드로 두고 조회 때 | json으로 꺼냄
+  stage.labels {
+    values = {
+      service = "",
+      level   = "",
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

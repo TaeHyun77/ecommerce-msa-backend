@@ -39,5 +39,7 @@ subprojects {
 
 	tasks.named('test') {
 		useJUnitPlatform()
+		// 테스트는 일부러 에러를 많이 일으키므로, 실행 중인 서비스 로그(모듈/logs)와 섞여 Alloy가 수집하지 않도록 빌드 디렉터리로 분리
+		environment 'LOG_PATH', layout.buildDirectory.dir('test-logs').get().asFile.absolutePath
 	}
 }

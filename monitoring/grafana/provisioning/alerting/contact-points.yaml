@@ -1,0 +1,18 @@
+apiVersion: 1
+
+# 웹훅 URL은 .env의 SLACK_WEBHOOK_URL로 주입 - 비어 있으면 compose가 넣는 자리표시 값으로 전송이 실패하고, 알림 상태는 Grafana 화면에서 확인
+contactPoints:
+  - orgId: 1
+    name: slack
+    receivers:
+      - uid: slack-error-logs
+        type: slack
+        settings:
+          url: $SLACK_WEBHOOK_URL
+          title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
+          text: |
+            {{ range .Alerts }}
+            • 서비스: {{ .Labels.service }}{{ if .Labels.errorCode }}, 에러 코드: {{ .Labels.errorCode }}{{ end }}
+            • {{ .Annotations.summary }}
+            • 조사: {{ .Annotations.description }}
+            {{ end }}

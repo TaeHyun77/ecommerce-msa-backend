@@ -56,3 +56,25 @@ Test : JUnit 5, Testcontainers<br><br>
 [ 결제 완료 ]
 
 9. PG 승인 결과에 따라 주문 상태를 갱신하고 결제 결과를 화면에 표시합니다.
+<br><br>
+
+### 로그
+---
+각 서비스는 콘솔에는 사람이 읽는 형식으로, 파일에는 JSON(Logstash 형식)으로 로그를 남깁니다. 파일 로그는 Alloy가 수집해 Loki로 보내고 Grafana에서 분석합니다.
+
+- 위치 : `${LOG_PATH}/<서비스명>.log` (기본값 `./logs`). `docker compose --profile app`으로 띄우면 컨테이너의 `/var/log/app`이 호스트의 `./logs`에 마운트됩니다.
+- 롤링 : 10MB 단위, 7일 보관 (Spring Boot 기본값)
+- 요청 추적 : 게이트웨이가 요청마다 `X-Request-Id`를 붙이고, 각 서비스가 이를 MDC `requestId`로 남겨 서비스 간 로그를 한 요청 단위로 묶어 볼 수 있습니다.
+- 레벨 : 예외 로그 레벨은 ErrorCode마다 지정합니다. INFO 이하는 파일에만 남고 Loki로는 WARN 이상만 전송됩니다.
+- 필드 : 모든 줄에 `service`가, 예외 로그에는 `errorCode`, `status`, `method`, `uri`가 JSON 필드로 들어갑니다. Loki에서 `| json`으로 꺼내 에러 코드·서비스별로 묶어 볼 수 있습니다.
+- 테스트 로그 : 테스트는 일부러 에러를 일으키므로 각 모듈의 `build/test-logs`에 따로 남겨 수집 대상에서 뺍니다.
+
+#### 수집과 알림 (Alloy → Loki → Grafana)
+```bash
+docker compose --profile monitoring up -d loki alloy grafana   # 서비스 이름을 지정하면 MySQL 등 인프라는 함께 뜨지 않음
+docker compose --profile monitoring down
+```
+- Alloy : `./logs`(앱 컨테이너)와 `<모듈>/logs`(IDE·bootRun 실행)의 로그 파일을 읽어 WARN 이상만 Loki로 보냅니다. 라벨은 `service`, `level`만 붙입니다. 설정 `monitoring/alloy/config.alloy`, 수집 상태 http://localhost:12345
+- Loki : 로그를 7일 보관합니다. 설정 `monitoring/loki/config.yaml`
+- Grafana : http://localhost:3000 (admin / `GRAFANA_ADMIN_PASSWORD`, 기본 `admin`). Loki 데이터 소스와 알림 룰은 `monitoring/grafana/provisioning`에서 자동 등록됩니다.
+- 알림 : 서비스·에러 코드별로 최근 5분 안에 ERROR가 1건이라도 있거나, 서비스별 WARN이 5분에 20건을 넘으면 Slack으로 보냅니다. `.env`에 `SLACK_WEBHOOK_URL`을 설정해야 전송되고, 설정하지 않으면 Grafana 알림 화면에서만 확인할 수 있습니다.
