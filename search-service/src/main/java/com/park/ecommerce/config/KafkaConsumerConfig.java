@@ -19,6 +19,8 @@ public class KafkaConsumerConfig {
 
         // JacksonException(JSON 형식 오류): 재시도하지 않고 바로 로그만 남긴 뒤 다음 메시지로 넘어감
         errorHandler.addNotRetryableExceptions(JacksonException.class);
+        // 재시도 실패는 프레임워크가 INFO로만 남기므로 직접 WARN, ERROR로 기록
+        errorHandler.setRetryListeners(new RetryFailureLogger());
         return errorHandler;
     }
 }
