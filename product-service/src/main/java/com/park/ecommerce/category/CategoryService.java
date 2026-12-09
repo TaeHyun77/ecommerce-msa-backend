@@ -23,7 +23,9 @@ public class CategoryService {
     // 카테고리 등록 - 관리자
     @Transactional
     public CategoryResponse register(CategoryRequest request) {
-        if (request.parentId() != null) validateParent(request.parentId());
+        if (request.parentId() != null) {
+            validateParent(request.parentId());
+        }
         return CategoryResponse.from(categoryRepository.save(request.toEntity()));
     }
 
@@ -40,7 +42,8 @@ public class CategoryService {
         // 상위 카테고리만 골라서, 앞에서 만든 Map에서 각자의 하위 카테고리 목록을 꺼내 붙인 트리 응답 목록
         return categories.stream()
                 .filter(Category::isTopLevel)
-                .map(category -> CategoryTreeResponse.of(category, childrenByParentId.getOrDefault(category.getId(), List.of())))
+                .map(category -> CategoryTreeResponse.of(category,
+                        childrenByParentId.getOrDefault(category.getId(), List.of())))
                 .toList();
     }
 
@@ -49,7 +52,9 @@ public class CategoryService {
         Category category = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new CategoryException(CategoryErrorCode.CATEGORY_NOT_FOUND));
 
-        if (category.isTopLevel()) throw new CategoryException(CategoryErrorCode.NOT_SUB_CATEGORY);
+        if (category.isTopLevel()) {
+            throw new CategoryException(CategoryErrorCode.NOT_SUB_CATEGORY);
+        }
 
         return category;
     }
@@ -76,6 +81,8 @@ public class CategoryService {
         Category parent = categoryRepository.findById(parentId)
                 .orElseThrow(() -> new CategoryException(CategoryErrorCode.CATEGORY_NOT_FOUND));
 
-        if (!parent.isTopLevel()) throw new CategoryException(CategoryErrorCode.INVALID_PARENT_CATEGORY);
+        if (!parent.isTopLevel()) {
+            throw new CategoryException(CategoryErrorCode.INVALID_PARENT_CATEGORY);
+        }
     }
 }

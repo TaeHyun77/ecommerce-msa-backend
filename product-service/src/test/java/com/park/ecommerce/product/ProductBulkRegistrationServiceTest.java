@@ -103,7 +103,8 @@ class ProductBulkRegistrationServiceTest {
     void convertsDuplicateKeyOnInsert() {
         given(categoryService.findSubCategoryIdsByPath()).willReturn(SUB_CATEGORY_IDS);
         given(productRepository.findAllByProductCodeIn(any())).willReturn(List.of());
-        willThrow(new DuplicateKeyException("Duplicate entry 'SKU-1001'")).given(productJdbcRepository).insertAll(any());
+        willThrow(new DuplicateKeyException("Duplicate entry 'SKU-1001'")).given(productJdbcRepository)
+                .insertAll(any());
 
         assertThatThrownBy(() -> productBulkRegistrationService.registerAll(request(item("SKU-1001", "수산", "수산가공품"))))
                 .isInstanceOf(ProductException.class)
@@ -115,7 +116,8 @@ class ProductBulkRegistrationServiceTest {
         return new ProductBulkCreateRequest(List.of(items));
     }
 
-    private static ProductBulkCreateRequest.Item item(String productCode, String parentCategoryName, String categoryName) {
+    private static ProductBulkCreateRequest.Item item(String productCode, String parentCategoryName,
+            String categoryName) {
         return new ProductBulkCreateRequest.Item(
                 productCode, "상품 " + productCode, null, null, StorageType.FROZEN, 10_000, null,
                 parentCategoryName, categoryName

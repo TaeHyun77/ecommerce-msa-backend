@@ -84,7 +84,8 @@ class OrderPlacementServiceTest {
     void savesPaymentWaitingOrderWithSnapshot() {
         givenProducts(onSale(1L, "유기농 우유 900ml", 3_900, 10), onSale(2L, "국산콩 두부 300g", 2_500, 10));
 
-        OrderCreateResponse response = orderPlacementService.createOrder(newMemberId(), request(item(1L, 2), item(2L, 1)));
+        OrderCreateResponse response =
+                orderPlacementService.createOrder(newMemberId(), request(item(1L, 2), item(2L, 1)));
 
         Order order = orderRepository.findByOrderNo(response.orderNo()).orElseThrow();
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PAYMENT_WAITING);
@@ -103,7 +104,8 @@ class OrderPlacementServiceTest {
     void reservesStockWithSameOrderNoAndExpiresAt() {
         givenProducts(onSale(1L, "유기농 우유 900ml", 3_900, 10), onSale(2L, "국산콩 두부 300g", 2_500, 10));
 
-        OrderCreateResponse response = orderPlacementService.createOrder(newMemberId(), request(item(1L, 2), item(2L, 1)));
+        OrderCreateResponse response =
+                orderPlacementService.createOrder(newMemberId(), request(item(1L, 2), item(2L, 1)));
 
         ArgumentCaptor<StockReservationRequest> captor = ArgumentCaptor.forClass(StockReservationRequest.class);
         verify(productApiClient).reserveStock(captor.capture());
@@ -162,11 +164,13 @@ class OrderPlacementServiceTest {
         givenProducts(onSale(1L, "유기농 우유 900ml", 3_900, 10), onSale(2L, "국산콩 두부 300g", 2_500, 10));
         given(promotionApiClient.reserveCoupon(any())).willReturn(2_000);
 
-        OrderCreateResponse response = orderPlacementService.createOrder(memberId, couponRequest(10L, item(1L, 2), item(2L, 1)));
+        OrderCreateResponse response =
+                orderPlacementService.createOrder(memberId, couponRequest(10L, item(1L, 2), item(2L, 1)));
 
         ArgumentCaptor<CouponReservationRequest> captor = ArgumentCaptor.forClass(CouponReservationRequest.class);
         verify(promotionApiClient).reserveCoupon(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new CouponReservationRequest(10L, memberId, response.orderNo(), 10_300, response.expiresAt()));
+        assertThat(captor.getValue()).isEqualTo(
+                new CouponReservationRequest(10L, memberId, response.orderNo(), 10_300, response.expiresAt()));
 
         Order order = orderRepository.findByOrderNo(response.orderNo()).orElseThrow();
         assertThat(order.getMemberCouponId()).isEqualTo(10L);
@@ -181,7 +185,8 @@ class OrderPlacementServiceTest {
     void rejectsUnavailableCoupon() {
         Long memberId = newMemberId();
         givenProducts(onSale(1L, "유기농 우유 900ml", 3_900, 10));
-        given(promotionApiClient.reserveCoupon(any())).willThrow(new OrderException(OrderErrorCode.COUPON_NOT_AVAILABLE));
+        given(promotionApiClient.reserveCoupon(any()))
+                .willThrow(new OrderException(OrderErrorCode.COUPON_NOT_AVAILABLE));
 
         assertRejected(memberId, couponRequest(10L, item(1L, 1)), OrderErrorCode.COUPON_NOT_AVAILABLE);
     }
@@ -199,7 +204,7 @@ class OrderPlacementServiceTest {
     @Test
     @DisplayName("쿠폰을 쓴 주문의 재고 선점이 실패하면 주문을 저장하지 않고 쿠폰을 바로 해제한다")
     void releasesCouponWhenStockReservationFails() {
-        Long memberId = newMemberId();
+        final Long memberId = newMemberId();
         givenProducts(onSale(1L, "유기농 우유 900ml", 3_900, 10));
         given(promotionApiClient.reserveCoupon(any())).willReturn(2_000);
         willThrow(new OrderException(OrderErrorCode.INSUFFICIENT_STOCK)).given(productApiClient).reserveStock(any());
@@ -218,7 +223,7 @@ class OrderPlacementServiceTest {
     @Test
     @DisplayName("재고 선점 실패 뒤 쿠폰 해제까지 실패해도 원래 실패(재고 선점)를 그대로 던진다 - 쿠폰은 결제 기한에 만료로 해제")
     void throwsOriginalFailureWhenCouponReleaseFails() {
-        Long memberId = newMemberId();
+        final Long memberId = newMemberId();
         givenProducts(onSale(1L, "유기농 우유 900ml", 3_900, 10));
         given(promotionApiClient.reserveCoupon(any())).willReturn(2_000);
         willThrow(new OrderException(OrderErrorCode.INSUFFICIENT_STOCK)).given(productApiClient).reserveStock(any());
@@ -240,11 +245,13 @@ class OrderPlacementServiceTest {
         given(productApiClient.confirmReservation(anyString())).willReturn(true);
         given(promotionApiClient.confirmCoupon(anyString())).willReturn(true);
 
-        OrderCreateResponse response = orderPlacementService.createOrder(newMemberId(), couponRequest(10L, item(1L, 2)));
+        OrderCreateResponse response =
+                orderPlacementService.createOrder(newMemberId(), couponRequest(10L, item(1L, 2)));
 
         assertThat(response.amount()).isZero();
         assertThat(response.status()).isEqualTo(OrderStatus.PAID);
-        assertThat(orderRepository.findByOrderNo(response.orderNo()).orElseThrow().getStatus()).isEqualTo(OrderStatus.PAID);
+        assertThat(orderRepository.findByOrderNo(response.orderNo()).orElseThrow().getStatus())
+                .isEqualTo(OrderStatus.PAID);
         InOrder inOrder = inOrder(productApiClient, promotionApiClient);
         inOrder.verify(productApiClient).reserveStock(any());
         inOrder.verify(productApiClient).confirmReservation(response.orderNo());
@@ -260,10 +267,12 @@ class OrderPlacementServiceTest {
         given(productApiClient.confirmReservation(anyString())).willReturn(true);
         given(promotionApiClient.confirmCoupon(anyString())).willThrow(new PromotionServiceUnavailableException());
 
-        OrderCreateResponse response = orderPlacementService.createOrder(newMemberId(), couponRequest(10L, item(1L, 2)));
+        OrderCreateResponse response =
+                orderPlacementService.createOrder(newMemberId(), couponRequest(10L, item(1L, 2)));
 
         assertThat(response.status()).isEqualTo(OrderStatus.APPROVING);
-        assertThat(orderRepository.findByOrderNo(response.orderNo()).orElseThrow().getStatus()).isEqualTo(OrderStatus.APPROVING);
+        assertThat(orderRepository.findByOrderNo(response.orderNo()).orElseThrow().getStatus())
+                .isEqualTo(OrderStatus.APPROVING);
     }
 
     @Test

@@ -33,14 +33,17 @@ public class RestClientConfig {
                 .defaultStatusHandler(
                         HttpStatusCode::is5xxServerError,
                         (request, response) -> {
-                            throw new PaymentServiceUnavailableException("payment-service 응답 status=" + response.getStatusCode().value());
+                            throw new PaymentServiceUnavailableException("payment-service 응답 status="
+                                    + response.getStatusCode().value());
                         }
                 )
                 .defaultStatusHandler(
                         HttpStatusCode::is4xxClientError,
                         (request, response) -> {
-                            log.error("payment-service 호출 계약 불일치 - status: {}, uri: {}", response.getStatusCode(), request.getURI());
-                            throw new PaymentResultUnknownException("payment-service 호출 계약 불일치 status=" + response.getStatusCode().value());
+                            log.error("payment-service 호출 계약 불일치 - status: {}, uri: {}", response.getStatusCode(),
+                                    request.getURI());
+                            throw new PaymentResultUnknownException("payment-service 호출 계약 불일치 status="
+                                    + response.getStatusCode().value());
                         }
                 )
                 .build();
@@ -63,7 +66,8 @@ public class RestClientConfig {
                 .defaultStatusHandler(
                         HttpStatusCode::is4xxClientError,
                         (request, response) -> {
-                            log.error("product-service 호출 계약 불일치 - status: {}, uri: {}", response.getStatusCode(), request.getURI());
+                            log.error("product-service 호출 계약 불일치 - status: {}, uri: {}", response.getStatusCode(),
+                                    request.getURI());
                             throw new OrderException(OrderErrorCode.PRODUCT_SERVICE_UNAVAILABLE);
                         }
                 )
@@ -87,7 +91,8 @@ public class RestClientConfig {
                 .defaultStatusHandler(
                         HttpStatusCode::is4xxClientError,
                         (request, response) -> {
-                            log.error("promotion-service 호출 계약 불일치 - status: {}, uri: {}", response.getStatusCode(), request.getURI());
+                            log.error("promotion-service 호출 계약 불일치 - status: {}, uri: {}", response.getStatusCode(),
+                                    request.getURI());
                             throw new OrderException(OrderErrorCode.PROMOTION_SERVICE_UNAVAILABLE);
                         }
                 )

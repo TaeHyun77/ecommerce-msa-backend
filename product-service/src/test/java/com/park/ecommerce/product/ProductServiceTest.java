@@ -128,7 +128,8 @@ class ProductServiceTest {
     @Test
     @DisplayName("판매중지된 상품을 수정하면 판매중지 상태로 색인 문서를 갱신한다")
     void updatesSuspendedProduct() {
-        given(productRepository.findWithLockById(1L)).willReturn(Optional.of(productWithStatus(1L, ProductStatus.SUSPENDED)));
+        given(productRepository.findWithLockById(1L))
+                .willReturn(Optional.of(productWithStatus(1L, ProductStatus.SUSPENDED)));
         given(categoryService.getSubCategory(2L)).willReturn(subCategory(2L, 10L));
 
         productService.update(1L, updateRequest());

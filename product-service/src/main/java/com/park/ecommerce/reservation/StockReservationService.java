@@ -61,7 +61,9 @@ public class StockReservationService {
         StockReservation reservation = stockReservationRepository.findByOrderNo(orderNo)
                 .orElseThrow(() -> new ReservationException(ReservationErrorCode.RESERVATION_NOT_FOUND));
         // 승인 결과를 몰라 order-service가 다시 확정을 요청한 경우 - 이미 확정됐으면 성공으로 응답
-        if (reservation.isConfirmed()) return;
+        if (reservation.isConfirmed()) {
+            return;
+        }
 
         throw new ReservationException(ReservationErrorCode.RESERVATION_EXPIRED);
     }

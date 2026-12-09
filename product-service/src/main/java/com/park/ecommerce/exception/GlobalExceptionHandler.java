@@ -25,7 +25,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ProductException.class)
     public ResponseEntity<ErrorResponse> handleProductException(ProductException e) {
         ProductErrorCode errorCode = e.getErrorCode();
-        return ResponseEntity.status(errorCode.getStatus()).body(ErrorResponse.of(errorCode, errorCode.getMessage(), e.getErrors()));
+        return ResponseEntity.status(errorCode.getStatus())
+                .body(ErrorResponse.of(errorCode, errorCode.getMessage(), e.getErrors()));
     }
 
     @ExceptionHandler(CategoryException.class)

@@ -40,7 +40,9 @@ public class InboundService {
         // 공급사의 재전송 - 처음 받은 내용을 기준으로 아직 반영하지 못한 품목만 다시 처리
         if (existing.isPresent()) {
             Inbound inbound = existing.get();
-            if (!inbound.isCompleted()) reflect(inbound);
+            if (!inbound.isCompleted()) {
+                reflect(inbound);
+            }
 
             return InboundResponse.from(inbound);
         }

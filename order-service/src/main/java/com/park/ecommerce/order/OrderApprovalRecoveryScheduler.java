@@ -26,7 +26,8 @@ public class OrderApprovalRecoveryScheduler {
     // 다음 시도 시각이 지난 승인 중 주문을 다시 처리 - 언제 다시 처리할지와 재시도 상한은 OrderService가 그 시각을 적거나 비워서 정함
     @Scheduled(fixedDelayString = "${order.approval-recovery.poll-delay}")
     public void recoverApprovals() {
-        List<String> orderNos = orderRepository.findRecoverableApprovingOrderNos(LocalDateTime.now(), PageRequest.of(0, BATCH_SIZE));
+        List<String> orderNos =
+                orderRepository.findRecoverableApprovingOrderNos(LocalDateTime.now(), PageRequest.of(0, BATCH_SIZE));
 
         for (String orderNo : orderNos) {
             try {
@@ -41,7 +42,8 @@ public class OrderApprovalRecoveryScheduler {
 
     @Scheduled(fixedDelayString = "${order.approval-recovery.poll-delay}")
     public void recoverCancels() {
-        List<String> orderNos = orderRepository.findRecoverableCancellingOrderNos(LocalDateTime.now(), PageRequest.of(0, BATCH_SIZE));
+        List<String> orderNos =
+                orderRepository.findRecoverableCancellingOrderNos(LocalDateTime.now(), PageRequest.of(0, BATCH_SIZE));
 
         for (String orderNo : orderNos) {
             try {

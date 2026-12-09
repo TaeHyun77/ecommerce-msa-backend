@@ -32,7 +32,8 @@ public class OrderPaymentService {
     // 주문 상세 조회 ( 결제 정보 포함 )
     public OrderDetailResponse getOrderWithPayment(Long memberId, String orderNo) {
         OrderDetailResponse order = orderService.getOrder(memberId, orderNo);
-        if (order.status() == OrderStatus.PAYMENT_WAITING || order.status() == OrderStatus.APPROVING) { // 결제 안된 주문은 단순히 주문 정보만 반환
+        // 결제 안된 주문은 단순히 주문 정보만 반환
+        if (order.status() == OrderStatus.PAYMENT_WAITING || order.status() == OrderStatus.APPROVING) {
             return order;
         }
 
@@ -88,10 +89,13 @@ public class OrderPaymentService {
             boolean approved;
             try {
                 approved = order.getPaymentAmount() == 0
-                        || paymentApiClient.approve(new PaymentApproveRequest(orderNo, paymentKey, order.getPaymentAmount())).isDone();
+                        || paymentApiClient.approve(
+                                new PaymentApproveRequest(orderNo, paymentKey, order.getPaymentAmount())).isDone();
             } catch (CallNotPermittedException e) {
                 // 복구 중이면 이전 승인 요청이 이미 결제됐을 수 있어 실패로 확정하지 않음 - 바깥 catch에서 결과 불명으로 남김
-                if (trigger == ApprovalTrigger.RECOVERY) throw e;
+                if (trigger == ApprovalTrigger.RECOVERY) {
+                    throw e;
+                }
                 return failWithoutApproval(order);
             }
 
@@ -102,7 +106,9 @@ public class OrderPaymentService {
             }
 
             // 승인 거절 시, 쿠폰 해제한 후 재고 선점을 해제하여, 쿠폰이 사용 상태로 남는 문제를 방지
-            if (order.hasCoupon()) promotionApiClient.releaseCoupon(orderNo);
+            if (order.hasCoupon()) {
+                promotionApiClient.releaseCoupon(orderNo);
+            }
             productApiClient.releaseReservation(orderNo);
             orderService.failApproving(orderNo);
             log.debug("[결제] 결제 거절로 선점 해제 후 주문 실패 처리 orderNo={}", orderNo);
@@ -153,11 +159,12 @@ public class OrderPaymentService {
             return new OrderPaymentResponse(order.getOrderNo(), OrderStatus.PAID);
         }
 
-        throw new OrderException(switch (order.getStatus()) {
+        OrderErrorCode errorCode = switch (order.getStatus()) {
             case APPROVING -> OrderErrorCode.PAYMENT_IN_PROGRESS; // 결제 승인 진행 중
             case PAYMENT_WAITING -> OrderErrorCode.ORDER_EXPIRED; // 결제 기한이 지난 것
             default -> OrderErrorCode.ORDER_NOT_PAYABLE;
-        });
+        };
+        throw new OrderException(errorCode);
     }
 
     // 승인 중으로 멈춘 주문을 처음부터 다시 처리 - 재고·쿠폰 확정, 결제 승인, 해제가 모두 멱등이라 다시 실행해도 안전

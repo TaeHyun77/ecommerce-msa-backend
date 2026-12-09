@@ -32,7 +32,8 @@ public class RoutingLogFilter implements GlobalFilter, Ordered {
 
         return chain.filter(exchange)
                 .doFinally(signal -> log.info("응답 반환: {} {} <- {} ({}ms)",
-                        request.getMethod(), request.getPath(), exchange.getResponse().getStatusCode(), System.currentTimeMillis() - startTime));
+                        request.getMethod(), request.getPath(), exchange.getResponse().getStatusCode(),
+                                System.currentTimeMillis() - startTime));
     }
 
     // 전달 주소(GATEWAY_REQUEST_URL_ATTR)는 RouteToRequestUrlFilter가 채우므로 그 직후에 실행해야 함

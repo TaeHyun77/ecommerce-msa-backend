@@ -34,7 +34,9 @@ public class ProductBulkRegistrationService {
         Map<CategoryPath, Long> subCategoryIds = categoryService.findSubCategoryIdsByPath();
 
         List<ErrorDetail> errors = validate(items, subCategoryIds, findRegisteredCodes(items));
-        if (!errors.isEmpty()) throw new ProductException(ProductErrorCode.INVALID_INPUT, errors);
+        if (!errors.isEmpty()) {
+            throw new ProductException(ProductErrorCode.INVALID_INPUT, errors);
+        }
 
         List<Product> products = items.stream()
                 .map(item -> item.toEntity(subCategoryIds.get(item.categoryPath())))
@@ -74,9 +76,11 @@ public class ProductBulkRegistrationService {
 
             // 같은 코드가 여러 번 나오면 처음 나온 행은 그대로 두고 두 번째 행부터 중복으로 표시
             if (!requestedCodes.add(item.productCode())) {
-                errors.add(new ErrorDetail(field + "productCode", ProductErrorCode.DUPLICATE_PRODUCT_CODE_IN_REQUEST.getMessage()));
+                errors.add(new ErrorDetail(field + "productCode",
+                        ProductErrorCode.DUPLICATE_PRODUCT_CODE_IN_REQUEST.getMessage()));
             } else if (registeredCodes.contains(item.productCode())) { // DB에 이미 등록된 코드
-                errors.add(new ErrorDetail(field + "productCode", ProductErrorCode.DUPLICATE_PRODUCT_CODE.getMessage()));
+                errors.add(
+                        new ErrorDetail(field + "productCode", ProductErrorCode.DUPLICATE_PRODUCT_CODE.getMessage()));
             }
 
             // (상위명, 하위명)이 맞는 하위 카테고리 없음

@@ -42,8 +42,10 @@ import static org.mockito.Mockito.verify;
 class PaymentServiceTest {
     private static final String PAYMENT_KEY = "tgen_pay_0001";
     private static final int AMOUNT = 7_800;
-    private static final OffsetDateTime APPROVED_AT = OffsetDateTime.of(2026, 9, 22, 12, 0, 5, 0, ZoneOffset.ofHours(9));
-    private static final OffsetDateTime CANCELED_AT = OffsetDateTime.of(2026, 9, 22, 13, 30, 0, 0, ZoneOffset.ofHours(9));
+    private static final OffsetDateTime APPROVED_AT =
+            OffsetDateTime.of(2026, 9, 22, 12, 0, 5, 0, ZoneOffset.ofHours(9));
+    private static final OffsetDateTime CANCELED_AT =
+            OffsetDateTime.of(2026, 9, 22, 13, 30, 0, 0, ZoneOffset.ofHours(9));
 
     @Container
     @ServiceConnection
@@ -80,7 +82,8 @@ class PaymentServiceTest {
         // 한국 시각 14:38:18(+09:00)과 같은 순간 - Jackson은 OffsetDateTime을 읽을 때 기본으로 UTC로 바꾼다
         OffsetDateTime approvedAtInUtc = OffsetDateTime.of(2026, 9, 22, 5, 38, 18, 0, ZoneOffset.UTC);
         given(tossPaymentsClient.confirm(PAYMENT_KEY, orderNo, AMOUNT))
-                .willReturn(new TossPaymentResponse(PAYMENT_KEY, orderNo, "DONE", "간편결제", AMOUNT, approvedAtInUtc, null));
+                .willReturn(
+                        new TossPaymentResponse(PAYMENT_KEY, orderNo, "DONE", "간편결제", AMOUNT, approvedAtInUtc, null));
 
         paymentService.approve(request(orderNo));
 
@@ -213,7 +216,8 @@ class PaymentServiceTest {
     void cancelsDonePayment() {
         String orderNo = newOrderNo();
         paymentRepository.save(completed(orderNo));
-        given(tossPaymentsClient.cancel(PAYMENT_KEY, "주문 취소", "cancel-" + orderNo)).willReturn(canceledTossPayment(orderNo));
+        given(tossPaymentsClient.cancel(PAYMENT_KEY, "주문 취소", "cancel-" + orderNo))
+                .willReturn(canceledTossPayment(orderNo));
 
         PaymentResponse response = paymentService.cancel(orderNo);
 

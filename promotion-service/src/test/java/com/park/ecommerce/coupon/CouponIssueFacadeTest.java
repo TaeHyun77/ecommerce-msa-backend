@@ -65,7 +65,8 @@ class CouponIssueFacadeTest {
 
     @Container
     @ServiceConnection(name = "redis")
-    static GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7.2")).withExposedPorts(6379);
+    static GenericContainer<?> redis =
+            new GenericContainer<>(DockerImageName.parse("redis:7.2")).withExposedPorts(6379);
 
     @Autowired
     private CouponIssueFacade couponIssueFacade;
@@ -201,7 +202,8 @@ class CouponIssueFacadeTest {
     void cancelsSlotWhenDatabaseRejects() {
         Long couponId = firstComeCoupon(COUPON_QUANTITY);
         Long memberId = 1L;
-        doThrow(new CouponException(CouponErrorCode.NOT_IN_ISSUE_PERIOD)).when(couponService).issue(eq(couponId), eq(memberId), any());
+        doThrow(new CouponException(CouponErrorCode.NOT_IN_ISSUE_PERIOD)).when(couponService)
+                .issue(eq(couponId), eq(memberId), any());
 
         assertThatThrownBy(() -> couponIssueFacade.issue(couponId, memberId))
                 .satisfies(error -> assertErrorCode(error, CouponErrorCode.NOT_IN_ISSUE_PERIOD));
@@ -214,7 +216,8 @@ class CouponIssueFacadeTest {
     void cancelsSlotWhenTransactionNotStarted() {
         Long couponId = firstComeCoupon(COUPON_QUANTITY);
         Long memberId = 1L;
-        doThrow(new CannotCreateTransactionException("커넥션 획득 실패")).when(couponService).issue(eq(couponId), eq(memberId), any());
+        doThrow(new CannotCreateTransactionException("커넥션 획득 실패")).when(couponService)
+                .issue(eq(couponId), eq(memberId), any());
 
         assertThatThrownBy(() -> couponIssueFacade.issue(couponId, memberId))
                 .isInstanceOf(CannotCreateTransactionException.class);
@@ -277,7 +280,8 @@ class CouponIssueFacadeTest {
         redisTemplate.opsForList().rightPushAll(slotsKey(couponId), "1", "2", "3");
         redisTemplate.delete("coupon:members:" + couponId);
 
-        IntStream.rangeClosed(1, quantity).forEach(i -> assertThatThrownBy(() -> couponIssueFacade.issue(couponId, 100L + i))
+        IntStream.rangeClosed(1, quantity)
+                .forEach(i -> assertThatThrownBy(() -> couponIssueFacade.issue(couponId, 100L + i))
                 .satisfies(error -> assertErrorCode(error, CouponErrorCode.COUPON_ISSUE_UNAVAILABLE)));
 
         assertThat(memberCouponRepository.countByCouponId(couponId)).isEqualTo(quantity);
@@ -312,8 +316,10 @@ class CouponIssueFacadeTest {
     void rejectsOnlyFirstComeWhenRedisFails() {
         Long firstComeId = firstComeCoupon(COUPON_QUANTITY);
         LocalDateTime now = LocalDateTime.now();
-        Long normalId = couponRepository.save(coupon(CouponType.NORMAL, null, now.minusHours(1), now.plusHours(1))).getId();
-        doThrow(new RedisConnectionFailureException("Redis 연결 실패")).when(couponStockRepository).tryAcquire(anyLong(), anyLong());
+        Long normalId =
+                couponRepository.save(coupon(CouponType.NORMAL, null, now.minusHours(1), now.plusHours(1))).getId();
+        doThrow(new RedisConnectionFailureException("Redis 연결 실패")).when(couponStockRepository)
+                .tryAcquire(anyLong(), anyLong());
 
         assertThatThrownBy(() -> couponIssueFacade.issue(firstComeId, 1L))
                 .satisfies(error -> assertErrorCode(error, CouponErrorCode.COUPON_ISSUE_UNAVAILABLE));
@@ -339,7 +345,8 @@ class CouponIssueFacadeTest {
     @DisplayName("발급 기간이 아닌 요청은 Redis에서 번호를 받지 않고 DB까지 가지 않는다")
     void rejectsOutOfPeriodBeforeStockGate() {
         LocalDateTime now = LocalDateTime.now();
-        Long couponId = couponRepository.save(coupon(CouponType.FIRST_COME, COUPON_QUANTITY, now.plusHours(1), now.plusHours(2))).getId();
+        Long couponId = couponRepository.save(
+                coupon(CouponType.FIRST_COME, COUPON_QUANTITY, now.plusHours(1), now.plusHours(2))).getId();
 
         assertThatThrownBy(() -> couponIssueFacade.issue(couponId, 1L))
                 .satisfies(error -> assertErrorCode(error, CouponErrorCode.NOT_IN_ISSUE_PERIOD));
@@ -356,10 +363,12 @@ class CouponIssueFacadeTest {
 
     private Long firstComeCoupon(int quantity) {
         LocalDateTime now = LocalDateTime.now();
-        return couponRepository.save(coupon(CouponType.FIRST_COME, quantity, now.minusHours(1), now.plusHours(1))).getId();
+        return couponRepository.save(coupon(CouponType.FIRST_COME, quantity, now.minusHours(1), now.plusHours(1)))
+                .getId();
     }
 
-    private static Coupon coupon(CouponType type, Integer quantity, LocalDateTime issueStartAt, LocalDateTime issueEndAt) {
+    private static Coupon coupon(CouponType type, Integer quantity, LocalDateTime issueStartAt,
+            LocalDateTime issueEndAt) {
         return Coupon.builder()
                 .name("테스트 쿠폰")
                 .discountType(DiscountType.AMOUNT)
@@ -388,7 +397,8 @@ class CouponIssueFacadeTest {
     }
 
     private boolean isRedisMember(Long couponId, Long memberId) {
-        return Boolean.TRUE.equals(redisTemplate.opsForSet().isMember("coupon:members:" + couponId, String.valueOf(memberId)));
+        return Boolean.TRUE.equals(redisTemplate.opsForSet()
+                .isMember("coupon:members:" + couponId, String.valueOf(memberId)));
     }
 
     // 작업들을 최대한 같은 순간에 시작시키고, 발생한 예외를 모아 돌려준다

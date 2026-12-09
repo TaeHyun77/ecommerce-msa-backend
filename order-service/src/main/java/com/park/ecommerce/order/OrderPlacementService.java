@@ -69,7 +69,9 @@ public class OrderPlacementService {
         });
 
         // 주문에 쿠폰을 사용할 때, 쿠폰 선점
-        if (request.memberCouponId() != null) reserveCoupon(order, request.memberCouponId());
+        if (request.memberCouponId() != null) {
+            reserveCoupon(order, request.memberCouponId());
+        }
         reserveStock(order); // 재고 선점
         saveOrder(order); // 주문 생성 ( 주문 시점의 상품 정보를 스냅샷으로 저장하여 이후 변경과 무관하게 유지 )
 
@@ -91,11 +93,17 @@ public class OrderPlacementService {
         for (OrderCreateRequest.Item item : request.items()) {
             ProductSummaryResponse product = products.get(item.productId());
 
-            if (product == null) throw new OrderException(OrderErrorCode.PRODUCT_NOT_FOUND);
-            if (!product.isOnSale()) throw new OrderException(OrderErrorCode.PRODUCT_NOT_ON_SALE);
+            if (product == null) {
+                throw new OrderException(OrderErrorCode.PRODUCT_NOT_FOUND);
+            }
+            if (!product.isOnSale()) {
+                throw new OrderException(OrderErrorCode.PRODUCT_NOT_ON_SALE);
+            }
 
             // 재고는 선점에서 다시 확인하지만, 명백히 부족한 주문은 선점 요청 없이 바로 거절
-            if (!product.hasEnoughStock(item.quantity())) throw new OrderException(OrderErrorCode.INSUFFICIENT_STOCK);
+            if (!product.hasEnoughStock(item.quantity())) {
+                throw new OrderException(OrderErrorCode.INSUFFICIENT_STOCK);
+            }
         }
         return products;
     }
@@ -143,7 +151,9 @@ public class OrderPlacementService {
 
     // 쿠폰 선점 해제
     private void releaseCoupon(Order order) {
-        if (!order.hasCoupon()) return;
+        if (!order.hasCoupon()) {
+            return;
+        }
 
         try {
             promotionApiClient.releaseCoupon(order.getOrderNo());

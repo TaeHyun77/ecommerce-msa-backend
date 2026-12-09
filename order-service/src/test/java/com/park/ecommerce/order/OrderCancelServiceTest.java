@@ -178,7 +178,8 @@ class OrderCancelServiceTest {
     void retriesSlowlyAfterFastRetryWindow() {
         String orderNo = paidOrder(null);
         changeToCancelling(orderNo, LocalDateTime.now().minusMinutes(16), LocalDateTime.now());
-        willThrow(new PaymentResultUnknownException("payment-service 응답 status=503")).given(paymentApiClient).cancel(orderNo);
+        willThrow(new PaymentResultUnknownException("payment-service 응답 status=503")).given(paymentApiClient)
+                .cancel(orderNo);
 
         orderApprovalRecoveryScheduler.recoverCancels();
 
@@ -193,7 +194,8 @@ class OrderCancelServiceTest {
     void givesUpWhenStillUnknownAfterGiveUpAfter() {
         String orderNo = paidOrder(null);
         changeToCancelling(orderNo, LocalDateTime.now().minusHours(25), LocalDateTime.now());
-        willThrow(new PaymentResultUnknownException("payment-service 응답 status=503")).given(paymentApiClient).cancel(orderNo);
+        willThrow(new PaymentResultUnknownException("payment-service 응답 status=503")).given(paymentApiClient)
+                .cancel(orderNo);
 
         orderApprovalRecoveryScheduler.recoverCancels();
         orderApprovalRecoveryScheduler.recoverCancels();
@@ -278,12 +280,14 @@ class OrderCancelServiceTest {
 
     // 취소 흐름을 거치지 않고 취소 중 상태를 직접 만든다 - 취소를 시작한 지 오래된 경우를 검증하기 위해
     private void changeToCancelling(String orderNo, LocalDateTime cancelRequestedAt, LocalDateTime nextRetryAt) {
-        jdbcTemplate.update("update orders set status = 'CANCELLING', cancel_requested_at = ?, next_retry_at = ? where order_no = ?",
+        jdbcTemplate.update("update orders set status = 'CANCELLING', cancel_requested_at = ?, next_retry_at = ? "
+                + "where order_no = ?",
                 cancelRequestedAt, nextRetryAt, orderNo);
     }
 
     private LocalDateTime nextRetryAtOf(String orderNo) {
-        return jdbcTemplate.queryForObject("select next_retry_at from orders where order_no = ?", LocalDateTime.class, orderNo);
+        return jdbcTemplate.queryForObject("select next_retry_at from orders where order_no = ?", LocalDateTime.class,
+                orderNo);
     }
 
     private OrderStatus statusOf(String orderNo) {

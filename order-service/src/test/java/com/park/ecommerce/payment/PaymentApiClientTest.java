@@ -26,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // 서비스 간 계약(요청 형식, 결과 불명 신호)은 실제 HTTP를 거쳐야 검증되므로 JDK 내장 서버로 payment-service를 흉내 낸다
 class PaymentApiClientTest {
-    private static final PaymentApproveRequest REQUEST = new PaymentApproveRequest("ORDER-0001", "tgen_pay_0001", 7_800);
+    private static final PaymentApproveRequest REQUEST =
+            new PaymentApproveRequest("ORDER-0001", "tgen_pay_0001", 7_800);
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 

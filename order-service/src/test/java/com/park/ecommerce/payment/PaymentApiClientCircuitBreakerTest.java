@@ -35,8 +35,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "order.approval-recovery.poll-delay=1h"
 })
 class PaymentApiClientCircuitBreakerTest {
-    private static final PaymentApproveRequest REQUEST = new PaymentApproveRequest("ORDER-0001", "tgen_pay_0001", 7_800);
-    // 서킷이 실패율을 판단하기 시작하는 호출 수 - minimum-number-of-calls를 두지 않아 창(sliding-window-size)이 다 찬 뒤부터 판단함 (application.properties)
+    private static final PaymentApproveRequest REQUEST =
+            new PaymentApproveRequest("ORDER-0001", "tgen_pay_0001", 7_800);
+    // 서킷이 실패율을 판단하기 시작하는 호출 수 - minimum-number-of-calls를 두지 않아 창(sliding-window-size)이 다 찬 뒤부터 판단함
+    // (application.properties)
     private static final int SLIDING_WINDOW_SIZE = 20;
 
     private static final AtomicInteger RESPONSE_STATUS = new AtomicInteger();
@@ -76,7 +78,8 @@ class PaymentApiClientCircuitBreakerTest {
     void opensCircuitOnConsecutiveServerErrors() {
         RESPONSE_STATUS.set(503);
         for (int i = 0; i < SLIDING_WINDOW_SIZE; i++) {
-            assertThatThrownBy(() -> paymentApiClient.approve(REQUEST)).isInstanceOf(PaymentResultUnknownException.class);
+            assertThatThrownBy(() -> paymentApiClient.approve(REQUEST))
+                    .isInstanceOf(PaymentResultUnknownException.class);
         }
         int requestsBeforeOpen = RECEIVED_REQUESTS.get();
 

@@ -57,7 +57,9 @@ public class PaymentApiClient {
                     })
                     .toEntity(PaymentResponse.class);
 
-            if (response.getStatusCode() == HttpStatus.NOT_FOUND) return Optional.empty();
+            if (response.getStatusCode() == HttpStatus.NOT_FOUND) {
+                return Optional.empty();
+            }
             return Optional.ofNullable(response.getBody());
         } catch (ResourceAccessException e) {
             throw new PaymentServiceUnavailableException("payment-service 호출 실패: " + e.getMessage());

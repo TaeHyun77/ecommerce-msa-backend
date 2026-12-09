@@ -120,7 +120,8 @@ class JwtAuthenticationGatewayFilterTest {
     @Test
     @DisplayName("로그인이 필요한 API는 토큰이 없으면 백엔드로 보내지 않고 401로 막는다")
     void rejectsProtectedApiWithoutToken() {
-        MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/orders/ORDER-0001"));
+        MockServerWebExchange exchange =
+                MockServerWebExchange.from(MockServerHttpRequest.get("/api/orders/ORDER-0001"));
 
         filter.filter(exchange, chain).block();
 

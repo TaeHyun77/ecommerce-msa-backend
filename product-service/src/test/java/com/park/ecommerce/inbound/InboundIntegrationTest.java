@@ -74,7 +74,8 @@ class InboundIntegrationTest {
         Long a = registerProduct("SKU-I-001");
         Long b = registerProduct("SKU-I-002");
 
-        InboundResponse response = inboundService.receive(request("ASN-I-001", line("SKU-I-001", 200), line("SKU-I-002", 50)));
+        InboundResponse response =
+                inboundService.receive(request("ASN-I-001", line("SKU-I-001", 200), line("SKU-I-002", 50)));
 
         assertThat(response.status()).isEqualTo(InboundStatus.COMPLETED);
         assertThat(response.receivedCount()).isEqualTo(2);
@@ -102,12 +103,14 @@ class InboundIntegrationTest {
 
         assertThat(response.status()).isEqualTo(InboundStatus.INCOMPLETE);
         assertThat(response.receivedCount()).isEqualTo(2);
-        assertThat(response.failedLines()).extracting(InboundResponse.FailedLine::productCode).containsExactly("SKU-I-102");
+        assertThat(response.failedLines()).extracting(InboundResponse.FailedLine::productCode)
+                .containsExactly("SKU-I-102");
         assertThat(quantityOf(a)).isEqualTo(200);
         assertThat(quantityOf(c)).isEqualTo(30);
 
         Inbound saved = findInbound("ASN-I-101").orElseThrow();
-        InboundLine failed = saved.getLines().stream().filter(l -> l.getProductCode().equals("SKU-I-102")).findFirst().orElseThrow();
+        InboundLine failed =
+                saved.getLines().stream().filter(l -> l.getProductCode().equals("SKU-I-102")).findFirst().orElseThrow();
         assertThat(failed.getStatus()).isEqualTo(InboundLineStatus.FAILED);
         assertThat(failed.getFailReason()).isEqualTo("등록되지 않은 상품입니다.");
         assertThat(failed.getProductId()).isNull();
@@ -116,7 +119,7 @@ class InboundIntegrationTest {
     @Test
     @DisplayName("상품을 등록한 뒤 같은 예정서를 다시 보내면 실패했던 품목만 반영하고 이미 반영된 품목은 다시 늘리지 않는다")
     void resendProcessesOnlyFailedLines() {
-        Long a = registerProduct("SKU-I-201");
+        final Long a = registerProduct("SKU-I-201");
         InboundRequest request = request("ASN-I-201", line("SKU-I-201", 200), line("SKU-I-202", 50));
         inboundService.receive(request);
         Long b = registerProduct("SKU-I-202");
@@ -149,7 +152,8 @@ class InboundIntegrationTest {
     void rejectsDuplicateProduct() {
         Long a = registerProduct("SKU-I-401");
 
-        assertThatThrownBy(() -> inboundService.receive(request("ASN-I-401", line("SKU-I-401", 10), line("SKU-I-401", 20))))
+        assertThatThrownBy(
+                () -> inboundService.receive(request("ASN-I-401", line("SKU-I-401", 10), line("SKU-I-401", 20))))
                 .isInstanceOf(InboundException.class)
                 .extracting("errorCode")
                 .isEqualTo(InboundErrorCode.DUPLICATE_LINE_PRODUCT);
@@ -163,7 +167,8 @@ class InboundIntegrationTest {
         Long a = registerProduct("SKU-I-501");
         InboundRequest request = request("ASN-I-501", line("SKU-I-501", 200));
 
-        List<Throwable> errors = runConcurrently(() -> inboundService.receive(request), () -> inboundService.receive(request));
+        List<Throwable> errors =
+                runConcurrently(() -> inboundService.receive(request), () -> inboundService.receive(request));
 
         assertThat(quantityOf(a)).isEqualTo(200);
         assertThat(errors.size()).isLessThan(2); // 둘 중 하나는 성공 - 다른 하나는 교착·중복으로 실패할 수 있으나 재전송하면 같은 결과

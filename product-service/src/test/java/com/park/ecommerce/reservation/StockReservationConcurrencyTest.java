@@ -74,7 +74,8 @@ class StockReservationConcurrencyTest {
         Long productId = productWithStock(5);
 
         List<Throwable> errors = runConcurrently(IntStream.range(0, 10)
-                .<Runnable>mapToObj(i -> () -> stockReservationService.reserve(request(UUID.randomUUID().toString(), productId)))
+                .<Runnable>mapToObj(
+                        i -> () -> stockReservationService.reserve(request(UUID.randomUUID().toString(), productId)))
                 .toList());
 
         assertThat(errors).hasSize(5)
@@ -156,7 +157,8 @@ class StockReservationConcurrencyTest {
 
     private Long productWithStock(int stock) {
         Long productId = productService.register(new ProductCreateRequest(
-                "SKU-" + UUID.randomUUID(), "동시성 테스트 상품", null, null, StorageType.ROOM_TEMPERATURE, 1_000, null, subCategoryId()
+                "SKU-" + UUID.randomUUID(), "동시성 테스트 상품", null, null, StorageType.ROOM_TEMPERATURE, 1_000, null,
+                        subCategoryId()
         )).productId();
         productService.increaseStock(productId, stock);
         return productId;

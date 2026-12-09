@@ -37,7 +37,8 @@ class ProductControllerTest {
     @DisplayName("상품 목록을 조회하면 페이지 정보와 함께 품절 여부를 응답한다")
     void getsProducts() throws Exception {
         given(productService.findOnSaleProducts(1L, 0, 20)).willReturn(new ProductPageResponse(
-                List.of(new ProductListResponse(1L, "유기농 우유 900ml", "파크팜", 3_900, StorageType.REFRIGERATED, null, 1L, false)),
+                List.of(new ProductListResponse(1L, "유기농 우유 900ml", "파크팜", 3_900, StorageType.REFRIGERATED, null, 1L,
+                        false)),
                 0, 20, 1, 1, false
         ));
 
@@ -75,7 +76,8 @@ class ProductControllerTest {
     @Test
     @DisplayName("판매중이 아니거나 없는 상품이면 404를 응답한다")
     void respondsNotFound() throws Exception {
-        given(productService.findOnSaleProduct(99L)).willThrow(new ProductException(ProductErrorCode.PRODUCT_NOT_FOUND));
+        given(productService.findOnSaleProduct(99L))
+                .willThrow(new ProductException(ProductErrorCode.PRODUCT_NOT_FOUND));
 
         mockMvc.perform(get("/api/products/99"))
                 .andExpect(status().isNotFound())

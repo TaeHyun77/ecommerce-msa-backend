@@ -127,7 +127,8 @@ class OrderPaymentServiceTest {
         given(promotionApiClient.confirmCoupon(orderNo)).willReturn(true);
         given(paymentApiClient.approve(any())).willReturn(done(orderNo));
 
-        OrderPaymentResponse response = orderPaymentService.approvePayment(MEMBER_ID, orderNo, request(DISCOUNTED_AMOUNT));
+        OrderPaymentResponse response =
+                orderPaymentService.approvePayment(MEMBER_ID, orderNo, request(DISCOUNTED_AMOUNT));
 
         assertThat(response.status()).isEqualTo(OrderStatus.PAID);
         InOrder inOrder = inOrder(productApiClient, promotionApiClient, paymentApiClient);
@@ -185,7 +186,8 @@ class OrderPaymentServiceTest {
         given(paymentApiClient.approve(any())).willReturn(failed(orderNo));
         willThrow(new PromotionServiceUnavailableException()).given(promotionApiClient).releaseCoupon(orderNo);
 
-        OrderPaymentResponse response = orderPaymentService.approvePayment(MEMBER_ID, orderNo, request(DISCOUNTED_AMOUNT));
+        OrderPaymentResponse response =
+                orderPaymentService.approvePayment(MEMBER_ID, orderNo, request(DISCOUNTED_AMOUNT));
 
         assertThat(response.status()).isEqualTo(OrderStatus.APPROVING);
         assertThat(nextRetryAtOf(orderNo)).isBeforeOrEqualTo(LocalDateTime.now());
@@ -199,7 +201,8 @@ class OrderPaymentServiceTest {
         given(productApiClient.confirmReservation(orderNo)).willReturn(true);
         given(promotionApiClient.confirmCoupon(orderNo)).willThrow(new PromotionServiceUnavailableException());
 
-        OrderPaymentResponse response = orderPaymentService.approvePayment(MEMBER_ID, orderNo, request(DISCOUNTED_AMOUNT));
+        OrderPaymentResponse response =
+                orderPaymentService.approvePayment(MEMBER_ID, orderNo, request(DISCOUNTED_AMOUNT));
 
         assertThat(response.status()).isEqualTo(OrderStatus.APPROVING);
         assertThat(nextRetryAtOf(orderNo)).isBeforeOrEqualTo(LocalDateTime.now());
@@ -236,7 +239,8 @@ class OrderPaymentServiceTest {
     void staysApprovingWhenPaymentResultUnknown() {
         String orderNo = paymentWaitingOrder();
         given(productApiClient.confirmReservation(orderNo)).willReturn(true);
-        given(paymentApiClient.approve(any())).willThrow(new PaymentResultUnknownException("payment-service 응답 status=503"));
+        given(paymentApiClient.approve(any()))
+                .willThrow(new PaymentResultUnknownException("payment-service 응답 status=503"));
 
         OrderPaymentResponse response = orderPaymentService.approvePayment(MEMBER_ID, orderNo, request(AMOUNT));
 
@@ -391,7 +395,8 @@ class OrderPaymentServiceTest {
     void recoversStaleApprovingOrderToPaid() {
         String orderNo = staleApprovingOrder();
         given(productApiClient.confirmReservation(orderNo)).willReturn(true);
-        given(paymentApiClient.approve(new PaymentApproveRequest(orderNo, PAYMENT_KEY, AMOUNT))).willReturn(done(orderNo));
+        given(paymentApiClient.approve(new PaymentApproveRequest(orderNo, PAYMENT_KEY, AMOUNT)))
+                .willReturn(done(orderNo));
 
         orderApprovalRecoveryScheduler.recoverApprovals();
 
@@ -418,7 +423,8 @@ class OrderPaymentServiceTest {
         changeStatus(orderNo, "APPROVING", LocalDateTime.now().minusMinutes(3));
         given(productApiClient.confirmReservation(orderNo)).willReturn(true);
         given(promotionApiClient.confirmCoupon(orderNo)).willReturn(true);
-        given(paymentApiClient.approve(new PaymentApproveRequest(orderNo, PAYMENT_KEY, DISCOUNTED_AMOUNT))).willReturn(done(orderNo));
+        given(paymentApiClient.approve(new PaymentApproveRequest(orderNo, PAYMENT_KEY, DISCOUNTED_AMOUNT)))
+                .willReturn(done(orderNo));
 
         orderApprovalRecoveryScheduler.recoverApprovals();
 
@@ -429,7 +435,8 @@ class OrderPaymentServiceTest {
     @DisplayName("결제 키 없이 승인 중으로 남은 0원 주문을 복구하면 PG 승인 없이 결제 완료로 확정한다")
     void recoversZeroAmountOrderWithoutPayment() {
         String orderNo = savedOrder(LocalDateTime.now().plusMinutes(10), AMOUNT);
-        jdbcTemplate.update("update orders set status = 'APPROVING', approval_requested_at = ?, next_retry_at = ? where order_no = ?",
+        jdbcTemplate.update("update orders set status = 'APPROVING', approval_requested_at = ?, next_retry_at = ? "
+                + "where order_no = ?",
                 LocalDateTime.now().minusSeconds(30), LocalDateTime.now(), orderNo);
         given(productApiClient.confirmReservation(orderNo)).willReturn(true);
         given(promotionApiClient.confirmCoupon(orderNo)).willReturn(true);
@@ -470,7 +477,8 @@ class OrderPaymentServiceTest {
     void keepsMarkWhenRecoveryStillUnknown() {
         String orderNo = unknownMarkedOrder(LocalDateTime.now().minusSeconds(30));
         given(productApiClient.confirmReservation(orderNo)).willReturn(true);
-        given(paymentApiClient.approve(any())).willThrow(new PaymentResultUnknownException("payment-service 응답 status=503"));
+        given(paymentApiClient.approve(any()))
+                .willThrow(new PaymentResultUnknownException("payment-service 응답 status=503"));
 
         orderApprovalRecoveryScheduler.recoverApprovals();
 
@@ -482,7 +490,7 @@ class OrderPaymentServiceTest {
     @DisplayName("복구 중 예상하지 못한 예외가 나도 승인 중으로 남기고 다음 시도 시각을 다시 적는다 - 다음 주기에 다시 복구")
     void reschedulesOnUnexpectedExceptionDuringRecovery() {
         String orderNo = staleApprovingOrder();
-        LocalDateTime previousNextRetryAt = nextRetryAtOf(orderNo);
+        final LocalDateTime previousNextRetryAt = nextRetryAtOf(orderNo);
         given(productApiClient.confirmReservation(orderNo)).willReturn(true);
         given(paymentApiClient.approve(any())).willThrow(new RestClientException("응답 본문 읽기 실패"));
 
@@ -511,7 +519,8 @@ class OrderPaymentServiceTest {
     void retriesSlowlyAfterFastRetryWindow() {
         String orderNo = unknownMarkedOrder(LocalDateTime.now().minusMinutes(16));
         given(productApiClient.confirmReservation(orderNo)).willReturn(true);
-        given(paymentApiClient.approve(any())).willThrow(new PaymentResultUnknownException("payment-service 응답 status=503"));
+        given(paymentApiClient.approve(any()))
+                .willThrow(new PaymentResultUnknownException("payment-service 응답 status=503"));
 
         orderApprovalRecoveryScheduler.recoverApprovals();
         orderApprovalRecoveryScheduler.recoverApprovals();
@@ -541,7 +550,8 @@ class OrderPaymentServiceTest {
     void givesUpWhenStillUnknownAfterGiveUpAfter() {
         String orderNo = unknownMarkedOrder(LocalDateTime.now().minusHours(25));
         given(productApiClient.confirmReservation(orderNo)).willReturn(true);
-        given(paymentApiClient.approve(any())).willThrow(new PaymentResultUnknownException("payment-service 응답 status=503"));
+        given(paymentApiClient.approve(any()))
+                .willThrow(new PaymentResultUnknownException("payment-service 응답 status=503"));
 
         orderApprovalRecoveryScheduler.recoverApprovals();
         orderApprovalRecoveryScheduler.recoverApprovals();
@@ -604,7 +614,8 @@ class OrderPaymentServiceTest {
         String orderNo = paymentWaitingOrder();
         changeStatus(orderNo, "PAID", LocalDateTime.now());
         LocalDateTime approvedAt = LocalDateTime.of(2026, 9, 22, 12, 5);
-        given(paymentApiClient.findPayment(orderNo)).willReturn(Optional.of(new PaymentResponse("DONE", AMOUNT, "카드", approvedAt)));
+        given(paymentApiClient.findPayment(orderNo))
+                .willReturn(Optional.of(new PaymentResponse("DONE", AMOUNT, "카드", approvedAt)));
 
         OrderDetailResponse response = orderPaymentService.getOrderWithPayment(MEMBER_ID, orderNo);
 
@@ -617,7 +628,8 @@ class OrderPaymentServiceTest {
     void attachesPaymentToFailedOrder() {
         String orderNo = paymentWaitingOrder();
         changeStatus(orderNo, "FAILED", LocalDateTime.now());
-        given(paymentApiClient.findPayment(orderNo)).willReturn(Optional.of(new PaymentResponse("FAILED", AMOUNT, null, null)));
+        given(paymentApiClient.findPayment(orderNo))
+                .willReturn(Optional.of(new PaymentResponse("FAILED", AMOUNT, null, null)));
 
         OrderDetailResponse response = orderPaymentService.getOrderWithPayment(MEMBER_ID, orderNo);
 
@@ -654,7 +666,8 @@ class OrderPaymentServiceTest {
         String orderNo = paymentWaitingOrder();
         changeStatus(orderNo, "PAID", LocalDateTime.now());
         given(paymentApiClient.findPayment(orderNo))
-                .willThrow(CallNotPermittedException.createCallNotPermittedException(CircuitBreaker.ofDefaults("paymentService")));
+                .willThrow(CallNotPermittedException.createCallNotPermittedException(
+                        CircuitBreaker.ofDefaults("paymentService")));
 
         assertThat(orderPaymentService.getOrderWithPayment(MEMBER_ID, orderNo).payment()).isNull();
     }
@@ -689,11 +702,6 @@ class OrderPaymentServiceTest {
         return savedOrder(expiresAt, null);
     }
 
-    // 쿠폰으로 DISCOUNT만큼 할인된 결제 대기 주문
-    private String couponOrder() {
-        return savedOrder(LocalDateTime.now().plusMinutes(10), DISCOUNT);
-    }
-
     private String savedOrder(LocalDateTime expiresAt, Integer discountAmount) {
         Order order = Order.builder()
                 .memberId(MEMBER_ID)
@@ -708,16 +716,23 @@ class OrderPaymentServiceTest {
         return order.getOrderNo();
     }
 
+    // 쿠폰으로 DISCOUNT만큼 할인된 결제 대기 주문
+    private String couponOrder() {
+        return savedOrder(LocalDateTime.now().plusMinutes(10), DISCOUNT);
+    }
+
     // 결제 승인 이후의 상태를 직접 만든다 - 승인 흐름을 거치지 않고 특정 상태에서 시작하는 경우를 검증하기 위해
     // 승인 중이면 다음 시도 시각을 승인 시작 때와 같이 2분 뒤(stale-after)로 적는다
     private void changeStatus(String orderNo, String status, LocalDateTime approvalRequestedAt) {
         LocalDateTime nextRetryAt = "APPROVING".equals(status) ? approvalRequestedAt.plusMinutes(2) : null;
-        jdbcTemplate.update("update orders set status = ?, payment_key = ?, approval_requested_at = ?, next_retry_at = ? where order_no = ?",
+        jdbcTemplate.update("update orders set status = ?, payment_key = ?, approval_requested_at = ?, "
+                + "next_retry_at = ? where order_no = ?",
                 status, PAYMENT_KEY, approvalRequestedAt, nextRetryAt, orderNo);
     }
 
     private LocalDateTime nextRetryAtOf(String orderNo) {
-        return jdbcTemplate.queryForObject("select next_retry_at from orders where order_no = ?", LocalDateTime.class, orderNo);
+        return jdbcTemplate.queryForObject("select next_retry_at from orders where order_no = ?", LocalDateTime.class,
+                orderNo);
     }
 
     private OrderStatus statusOf(String orderNo) {

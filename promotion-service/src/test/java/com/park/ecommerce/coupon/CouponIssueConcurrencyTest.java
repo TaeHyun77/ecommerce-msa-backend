@@ -107,7 +107,7 @@ class CouponIssueConcurrencyTest {
     void rejectsMissingOrOutOfRangeSlot() {
         Long couponId = firstComeCoupon();
 
-        for (Integer slotNo : new Integer[]{null, 0, 501}) {
+        for (Integer slotNo : new Integer[] {null, 0, 501}) {
             assertThatThrownBy(() -> couponService.issue(couponId, 1L, slotNo))
                     .isInstanceOf(CouponException.class)
                     .extracting("errorCode")

@@ -45,15 +45,20 @@ public class PaymentService {
                 .orElseGet(() -> paymentRepository.save(request.toEntity()));
 
         // 이미 결과가 확정된 건이라면 바로 응답 - DONE or FAIL
-        if (payment.isCompleted()) return PaymentApproveResponse.from(payment);
+        if (payment.isCompleted()) {
+            return PaymentApproveResponse.from(payment);
+        }
 
         try {
             // 결제 승인 요청
-            applyTossStatus(payment, tossPaymentsClient.confirm(payment.getPaymentKey(), payment.getOrderNo(), payment.getAmount()), null);
+            applyTossStatus(payment, tossPaymentsClient.confirm(payment.getPaymentKey(), payment.getOrderNo(),
+                    payment.getAmount()), null);
         } catch (TossPaymentsException e) { // 읽기 or 연결 타임아웃, 5xx 거절, 4xx 거절 (카드사 거절, 인증 시간 만료 ..)
             // 타임아웃 : PaymentErrorCode.PAYMENT_RESULT_UNKNOWN 반환
             // 타임아웃 이외 : 결과 한 번 조회 해보고 결정
-            if (e.isNoResponse()) throw resultUnknown(payment, "승인 응답 없음: " + e.getMessage());
+            if (e.isNoResponse()) {
+                throw resultUnknown(payment, "승인 응답 없음: " + e.getMessage());
+            }
             resolveByInquiry(payment, e);
         }
 
@@ -67,7 +72,9 @@ public class PaymentService {
         Payment payment = paymentRepository.findByOrderNo(orderNo)
                 .orElseThrow(() -> new PaymentException(PaymentErrorCode.PAYMENT_NOT_FOUND));
 
-        if (payment.isCanceled()) return PaymentResponse.from(payment);
+        if (payment.isCanceled()) {
+            return PaymentResponse.from(payment);
+        }
         if (payment.getStatus() != PaymentStatus.DONE) {
             throw new PaymentException(PaymentErrorCode.PAYMENT_NOT_CANCELABLE);
         }
@@ -82,9 +89,12 @@ public class PaymentService {
     // 취소 요청이 오류 응답이면 결제를 조회해 이미 취소됐는지 확인 - 승인과 같이 오류 코드로 판단하지 않음
     private TossPaymentResponse requestCancel(Payment payment) {
         try {
-            return tossPaymentsClient.cancel(payment.getPaymentKey(), CANCEL_REASON, CANCEL_IDEMPOTENCY_KEY_PREFIX + payment.getOrderNo());
+            return tossPaymentsClient.cancel(payment.getPaymentKey(), CANCEL_REASON,
+                    CANCEL_IDEMPOTENCY_KEY_PREFIX + payment.getOrderNo());
         } catch (TossPaymentsException cancelError) {
-            if (cancelError.isNoResponse()) throw resultUnknown(payment, "취소 응답 없음: " + cancelError.getMessage());
+            if (cancelError.isNoResponse()) {
+                throw resultUnknown(payment, "취소 응답 없음: " + cancelError.getMessage());
+            }
 
             try {
                 return tossPaymentsClient.find(payment.getPaymentKey());

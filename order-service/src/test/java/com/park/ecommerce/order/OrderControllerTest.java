@@ -57,7 +57,8 @@ class OrderControllerTest {
     void createsOrder() throws Exception {
         OrderCreateRequest request = new OrderCreateRequest(List.of(new OrderCreateRequest.Item(1L, 2)), null);
         given(orderPlacementService.createOrder(1L, request))
-                .willReturn(new OrderCreateResponse("ORDER-0001", "유기농 우유 900ml", 7_800, EXPIRES_AT, OrderStatus.PAYMENT_WAITING));
+                .willReturn(new OrderCreateResponse("ORDER-0001", "유기농 우유 900ml", 7_800, EXPIRES_AT,
+                        OrderStatus.PAYMENT_WAITING));
 
         mockMvc.perform(post("/api/orders")
                         .header(MEMBER_ID_HEADER, 1L)
@@ -76,7 +77,8 @@ class OrderControllerTest {
     void createsOrderWithCoupon() throws Exception {
         OrderCreateRequest request = new OrderCreateRequest(List.of(new OrderCreateRequest.Item(1L, 2)), 10L);
         given(orderPlacementService.createOrder(1L, request))
-                .willReturn(new OrderCreateResponse("ORDER-0001", "유기농 우유 900ml", 5_800, EXPIRES_AT, OrderStatus.PAYMENT_WAITING));
+                .willReturn(new OrderCreateResponse("ORDER-0001", "유기농 우유 900ml", 5_800, EXPIRES_AT,
+                        OrderStatus.PAYMENT_WAITING));
 
         mockMvc.perform(post("/api/orders")
                         .header(MEMBER_ID_HEADER, 1L)
@@ -124,7 +126,8 @@ class OrderControllerTest {
     @DisplayName("주문을 조회하면 200과 주문 상태·품목을 응답한다")
     void getsOrder() throws Exception {
         given(orderPaymentService.getOrderWithPayment(1L, "ORDER-0001")).willReturn(new OrderDetailResponse(
-                "ORDER-0001", OrderStatus.PAYMENT_WAITING, "유기농 우유 900ml", 7_800, 0, 7_800, EXPIRES_AT.minusMinutes(10), EXPIRES_AT,
+                "ORDER-0001", OrderStatus.PAYMENT_WAITING, "유기농 우유 900ml", 7_800, 0, 7_800, EXPIRES_AT.minusMinutes(10),
+                        EXPIRES_AT,
                 List.of(new OrderDetailResponse.Line(1L, "유기농 우유 900ml", 3_900, 2)), null
         ));
 
@@ -139,7 +142,8 @@ class OrderControllerTest {
     @DisplayName("결제된 주문을 조회하면 결제 정보도 응답한다")
     void getsPaidOrderWithPayment() throws Exception {
         given(orderPaymentService.getOrderWithPayment(1L, "ORDER-0001")).willReturn(new OrderDetailResponse(
-                "ORDER-0001", OrderStatus.PAID, "유기농 우유 900ml", 7_800, 0, 7_800, EXPIRES_AT.minusMinutes(10), EXPIRES_AT,
+                "ORDER-0001", OrderStatus.PAID, "유기농 우유 900ml", 7_800, 0, 7_800, EXPIRES_AT.minusMinutes(10),
+                        EXPIRES_AT,
                 List.of(new OrderDetailResponse.Line(1L, "유기농 우유 900ml", 3_900, 2)),
                 new OrderDetailResponse.Payment("DONE", 7_800, "카드", EXPIRES_AT.minusMinutes(5))
         ));
@@ -172,7 +176,8 @@ class OrderControllerTest {
     @Test
     @DisplayName("본인 주문이 아니거나 없는 주문을 조회하면 404를 응답한다")
     void respondsNotFoundForOthersOrder() throws Exception {
-        given(orderPaymentService.getOrderWithPayment(1L, "ORDER-0001")).willThrow(new OrderException(OrderErrorCode.ORDER_NOT_FOUND));
+        given(orderPaymentService.getOrderWithPayment(1L, "ORDER-0001"))
+                .willThrow(new OrderException(OrderErrorCode.ORDER_NOT_FOUND));
 
         mockMvc.perform(get("/api/orders/ORDER-0001").header(MEMBER_ID_HEADER, 1L))
                 .andExpect(status().isNotFound())
@@ -210,8 +215,10 @@ class OrderControllerTest {
     @Test
     @DisplayName("주문 취소가 끝나면 200, 결과를 아직 모르면 202와 취소 중 상태를 응답한다")
     void respondsCancelResult() throws Exception {
-        given(orderCancelService.cancelOrder(1L, "ORDER-0001")).willReturn(new OrderCancelResponse("ORDER-0001", OrderStatus.CANCELLED));
-        given(orderCancelService.cancelOrder(1L, "ORDER-0002")).willReturn(new OrderCancelResponse("ORDER-0002", OrderStatus.CANCELLING));
+        given(orderCancelService.cancelOrder(1L, "ORDER-0001"))
+                .willReturn(new OrderCancelResponse("ORDER-0001", OrderStatus.CANCELLED));
+        given(orderCancelService.cancelOrder(1L, "ORDER-0002"))
+                .willReturn(new OrderCancelResponse("ORDER-0002", OrderStatus.CANCELLING));
 
         mockMvc.perform(post("/api/orders/ORDER-0001/cancel").header(MEMBER_ID_HEADER, 1L))
                 .andExpect(status().isOk())
@@ -224,7 +231,8 @@ class OrderControllerTest {
     @Test
     @DisplayName("결제가 완료되지 않은 주문의 취소는 409와 취소 불가 코드를 응답한다")
     void respondsConflictWhenNotCancelable() throws Exception {
-        given(orderCancelService.cancelOrder(1L, "ORDER-0001")).willThrow(new OrderException(OrderErrorCode.ORDER_NOT_CANCELABLE));
+        given(orderCancelService.cancelOrder(1L, "ORDER-0001"))
+                .willThrow(new OrderException(OrderErrorCode.ORDER_NOT_CANCELABLE));
 
         mockMvc.perform(post("/api/orders/ORDER-0001/cancel").header(MEMBER_ID_HEADER, 1L))
                 .andExpect(status().isConflict())

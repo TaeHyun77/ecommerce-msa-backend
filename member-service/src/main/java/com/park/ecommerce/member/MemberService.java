@@ -43,7 +43,6 @@ public class MemberService {
         refreshTokenRepository.deleteByMemberId(memberId);
     }
 
-
     // 특정 회원의 주문 목록 조회
     public List<MemberOrderResponse> getMyOrders(Long memberId) {
         return orderApiClient.findOrdersByMemberId(memberId);

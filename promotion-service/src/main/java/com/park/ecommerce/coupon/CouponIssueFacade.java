@@ -50,7 +50,9 @@ public class CouponIssueFacade {
         try {
             couponService.issue(couponId, memberId, slotNo);
         } catch (CouponException e) {
-            if (slotNo != null) compensate(couponId, memberId, slotNo, e.getErrorCode());
+            if (slotNo != null) {
+                compensate(couponId, memberId, slotNo, e.getErrorCode());
+            }
             throw e;
         } catch (RuntimeException e) {
             // 커밋됐는지 알 수 없는 실패도 반납 - 실제로 커밋됐다면 이 번호를 다시 받은 요청은 유니크 제약에 막힘
@@ -106,7 +108,9 @@ public class CouponIssueFacade {
 
     private SlotAcquisition acquireOrInitialize(Coupon coupon, Long memberId) {
         SlotAcquisition result = couponStockRepository.tryAcquire(coupon.getId(), memberId);
-        if (result.status() != SlotAcquisition.Status.NOT_INITIALIZED) return result;
+        if (result.status() != SlotAcquisition.Status.NOT_INITIALIZED) {
+            return result;
+        }
 
         // Redis에 번호가 없을 때, 락 안에서는 채우기만
         synchronized (initLocks.computeIfAbsent(coupon.getId(), id -> new Object())) {
@@ -140,7 +144,8 @@ public class CouponIssueFacade {
             // Redis 회원 기록이 빠져 있던 것이므로 기록은 남기고 번호만 반납
             case ALREADY_ISSUED -> restore(couponId, () -> couponStockRepository.release(couponId, slotNo));
             // 이미 쓰였거나 범위 밖 번호 - 반납하면 같은 실패가 반복되므로 버리고, 회원은 다시 신청할 수 있게 함
-            case COUPON_ISSUE_UNAVAILABLE -> restore(couponId, () -> couponStockRepository.forgetMember(couponId, memberId));
+            case COUPON_ISSUE_UNAVAILABLE -> restore(couponId,
+                    () -> couponStockRepository.forgetMember(couponId, memberId));
             default -> restore(couponId, () -> couponStockRepository.cancel(couponId, slotNo, memberId));
         }
     }

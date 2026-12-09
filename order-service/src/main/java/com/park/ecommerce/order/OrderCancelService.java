@@ -37,8 +37,12 @@ public class OrderCancelService {
         String orderNo = order.getOrderNo();
         try {
             // 0원 주문은 PG 승인 없이 완료됐으므로 환불할 결제가 없음
-            if (order.getPaymentAmount() > 0) paymentApiClient.cancel(orderNo);
-            if (order.hasCoupon()) promotionApiClient.releaseCoupon(orderNo);
+            if (order.getPaymentAmount() > 0) {
+                paymentApiClient.cancel(orderNo);
+            }
+            if (order.hasCoupon()) {
+                promotionApiClient.releaseCoupon(orderNo);
+            }
             productApiClient.releaseReservation(orderNo);
 
             orderService.markCancelled(orderNo);

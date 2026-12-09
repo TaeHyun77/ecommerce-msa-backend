@@ -14,7 +14,8 @@ public class KafkaConsumerConfig {
     @Bean
     public DefaultErrorHandler kafkaErrorHandler() {
         // ES 저장 실패 같은 일반 예외는 5초 간격으로 성공할 때까지 계속 재시도
-        DefaultErrorHandler errorHandler = new DefaultErrorHandler(new FixedBackOff(RETRY_INTERVAL_MS, FixedBackOff.UNLIMITED_ATTEMPTS));
+        DefaultErrorHandler errorHandler =
+                new DefaultErrorHandler(new FixedBackOff(RETRY_INTERVAL_MS, FixedBackOff.UNLIMITED_ATTEMPTS));
 
         // JacksonException(JSON 형식 오류): 재시도하지 않고 바로 로그만 남긴 뒤 다음 메시지로 넘어감
         errorHandler.addNotRetryableExceptions(JacksonException.class);

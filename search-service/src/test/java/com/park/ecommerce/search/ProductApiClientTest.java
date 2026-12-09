@@ -34,7 +34,8 @@ class ProductApiClientTest {
     void setUp() throws IOException {
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/", exchange -> {
-            receivedRequest = exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath() + "?" + exchange.getRequestURI().getRawQuery();
+            receivedRequest = exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath() + "?"
+                    + exchange.getRequestURI().getRawQuery();
 
             byte[] body = responseBody.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
