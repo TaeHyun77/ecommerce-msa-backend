@@ -1,9 +1,11 @@
 package com.park.ecommerce.security;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.SecurityException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -22,12 +24,20 @@ public class JwtValidator {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public boolean isValid(String token) {
+    // 인증 실패 로그의 레벨을 사유별로 나누기 위해 실패 종류를 구분해 돌려줌
+    // 만료는 정상 사용 중에도 흔하고, 서명 오류와 형식 오류는 위조나 잘못된 클라이언트의 신호다
+    public enum TokenStatus { VALID, EXPIRED, INVALID_SIGNATURE, MALFORMED }
+
+    public TokenStatus validate(String token) {
         try {
             parseClaims(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            return false;
+            return TokenStatus.VALID;
+        } catch (ExpiredJwtException e) {
+            return TokenStatus.EXPIRED;
+        } catch (SecurityException e) { // 서명 불일치, 키 오류
+            return TokenStatus.INVALID_SIGNATURE;
+        } catch (JwtException | IllegalArgumentException e) { // 구조가 깨졌거나 지원하지 않는 형식, 빈 토큰
+            return TokenStatus.MALFORMED;
         }
     }
 

@@ -6,17 +6,20 @@ import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.cloud.gateway.filter.RouteToRequestUrlFilter;
 import org.springframework.cloud.gateway.route.Route;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.net.ConnectException;
 import java.net.URI;
+import java.net.UnknownHostException;
 
 import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR;
 import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR;
 
-// 요청이 어떤 라우트에 매칭되어 어느 주소로 전달됐는지와 응답 결과를 남기는 필터
 @Slf4j
 @Component
 public class RoutingLogFilter implements GlobalFilter, Ordered {
@@ -26,14 +29,45 @@ public class RoutingLogFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
         Route route = exchange.getAttribute(GATEWAY_ROUTE_ATTR);
         URI requestUrl = exchange.getAttribute(GATEWAY_REQUEST_URL_ATTR);
+        String requestId = request.getHeaders().getFirst(RequestIdGatewayFilter.REQUEST_ID_HEADER);
         long startTime = System.currentTimeMillis();
 
-        log.info("요청 전달: {} {} -> route={}, uri={}", request.getMethod(), request.getPath(), route.getId(), requestUrl);
+        log.atInfo().addKeyValue("requestId", requestId)
+                .log("요청 전달: {} {} -> route={}, uri={}",
+                        request.getMethod(), request.getPath(), route.getId(), requestUrl);
 
         return chain.filter(exchange)
-                .doFinally(signal -> log.info("응답 반환: {} {} <- {} ({}ms)",
-                        request.getMethod(), request.getPath(), exchange.getResponse().getStatusCode(),
+                // 연결 거부, DNS 실패, 연결 타임아웃은 기본 처리로 500이 되지만 서버 버그가 아니라 일시적 장애이므로 503으로 응답
+                .onErrorMap(RoutingLogFilter::isConnectFailure,
+                        e -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "하위 서비스에 연결할 수 없습니다.", e))
+                .doOnError(ResponseStatusException.class, e -> {
+                    if (isUnreachable(e)) {
+                        log.atError().addKeyValue("requestId", requestId).setCause(e.getCause())
+                                .log("[하위 서비스 응답 실패] {} {} -> route={}, uri={}, status={}",
+                                        request.getMethod(), request.getPath(), route.getId(), requestUrl,
+                                        e.getStatusCode().value());
+                    }
+                })
+                .doFinally(signal -> log.atInfo().addKeyValue("requestId", requestId)
+                        .log("응답 반환: {} {} <- {} ({}ms)",
+                                request.getMethod(), request.getPath(), exchange.getResponse().getStatusCode(),
                                 System.currentTimeMillis() - startTime));
+    }
+
+    private static boolean isConnectFailure(Throwable e) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            // 연결 타임아웃(Netty ConnectTimeoutException)도 ConnectException의 하위 타입
+            if (cause instanceof ConnectException || cause instanceof UnknownHostException) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // 503은 위에서 바꾼 연결 실패, 504는 게이트웨이(NettyRoutingFilter)의 응답 타임아웃
+    private static boolean isUnreachable(ResponseStatusException e) {
+        return e.getStatusCode().value() == HttpStatus.SERVICE_UNAVAILABLE.value()
+                || e.getStatusCode().value() == HttpStatus.GATEWAY_TIMEOUT.value();
     }
 
     // 전달 주소(GATEWAY_REQUEST_URL_ATTR)는 RouteToRequestUrlFilter가 채우므로 그 직후에 실행해야 함
