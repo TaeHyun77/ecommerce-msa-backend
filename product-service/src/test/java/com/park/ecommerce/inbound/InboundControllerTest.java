@@ -1,7 +1,7 @@
 package com.park.ecommerce.inbound;
 
-import com.park.ecommerce.exception.inbound.InboundErrorCode;
-import com.park.ecommerce.exception.inbound.InboundException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.inbound.dto.InboundResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -80,7 +80,7 @@ class InboundControllerTest {
     @DisplayName("같은 상품이 여러 품목에 있으면 400을 응답한다")
     void rejectsDuplicateProduct() throws Exception {
         given(inboundService.receive(org.mockito.ArgumentMatchers.any()))
-                .willThrow(new InboundException(InboundErrorCode.DUPLICATE_LINE_PRODUCT));
+                .willThrow(new ProductException(ProductErrorCode.DUPLICATE_LINE_PRODUCT));
 
         mockMvc.perform(post("/api/partner/inbounds").contentType(MediaType.APPLICATION_JSON).content(INBOUND_REQUEST))
                 .andExpect(status().isBadRequest())

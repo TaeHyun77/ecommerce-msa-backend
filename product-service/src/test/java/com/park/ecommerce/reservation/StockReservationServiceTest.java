@@ -2,10 +2,8 @@ package com.park.ecommerce.reservation;
 
 import com.park.ecommerce.category.Category;
 import com.park.ecommerce.category.CategoryRepository;
-import com.park.ecommerce.exception.product.ProductErrorCode;
-import com.park.ecommerce.exception.product.ProductException;
-import com.park.ecommerce.exception.reservation.ReservationErrorCode;
-import com.park.ecommerce.exception.reservation.ReservationException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.product.Product;
 import com.park.ecommerce.product.ProductRepository;
 import com.park.ecommerce.product.ProductService;
@@ -146,9 +144,9 @@ class StockReservationServiceTest {
         String orderNo = reserve(productWithStock(10), LocalDateTime.now().minusSeconds(1));
 
         assertThatThrownBy(() -> stockReservationService.confirm(orderNo))
-                .isInstanceOf(ReservationException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(ReservationErrorCode.RESERVATION_EXPIRED);
+                .isEqualTo(ProductErrorCode.RESERVATION_EXPIRED);
 
         assertThat(statusOf(orderNo)).isEqualTo(StockReservationStatus.RESERVED);
     }
@@ -157,9 +155,9 @@ class StockReservationServiceTest {
     @DisplayName("선점이 없는 주문번호를 확정하면 선점 없음으로 거절한다")
     void rejectsConfirmOfUnknownOrder() {
         assertThatThrownBy(() -> stockReservationService.confirm(newOrderNo()))
-                .isInstanceOf(ReservationException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(ReservationErrorCode.RESERVATION_NOT_FOUND);
+                .isEqualTo(ProductErrorCode.RESERVATION_NOT_FOUND);
     }
 
     @Test
@@ -212,9 +210,9 @@ class StockReservationServiceTest {
         stockReservationService.release(orderNo);
 
         assertThatThrownBy(() -> stockReservationService.confirm(orderNo))
-                .isInstanceOf(ReservationException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(ReservationErrorCode.RESERVATION_EXPIRED);
+                .isEqualTo(ProductErrorCode.RESERVATION_EXPIRED);
     }
 
     @Test

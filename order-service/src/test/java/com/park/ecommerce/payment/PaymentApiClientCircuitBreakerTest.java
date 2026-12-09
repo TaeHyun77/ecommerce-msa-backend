@@ -1,8 +1,9 @@
 package com.park.ecommerce.payment;
 
 import com.park.ecommerce.client.payment.PaymentApiClient;
-import com.park.ecommerce.exception.PaymentResultUnknownException;
+import com.park.ecommerce.client.payment.PaymentServiceFailureException;
 import com.park.ecommerce.client.payment.dto.PaymentApproveRequest;
+import com.park.ecommerce.exception.OrderException;
 import com.sun.net.httpserver.HttpServer;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -79,7 +80,7 @@ class PaymentApiClientCircuitBreakerTest {
         RESPONSE_STATUS.set(503);
         for (int i = 0; i < SLIDING_WINDOW_SIZE; i++) {
             assertThatThrownBy(() -> paymentApiClient.approve(REQUEST))
-                    .isInstanceOf(PaymentResultUnknownException.class);
+                    .isInstanceOf(PaymentServiceFailureException.class);
         }
         int requestsBeforeOpen = RECEIVED_REQUESTS.get();
 
@@ -93,7 +94,7 @@ class PaymentApiClientCircuitBreakerTest {
         RESPONSE_STATUS.set(409);
         for (int i = 0; i <= SLIDING_WINDOW_SIZE; i++) {
             assertThatThrownBy(() -> paymentApiClient.approve(REQUEST))
-                    .isInstanceOf(PaymentResultUnknownException.class)
+                    .isInstanceOf(OrderException.class)
                     .isNotInstanceOf(CallNotPermittedException.class);
         }
 

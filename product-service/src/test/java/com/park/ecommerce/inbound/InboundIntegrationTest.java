@@ -2,8 +2,8 @@ package com.park.ecommerce.inbound;
 
 import com.park.ecommerce.category.Category;
 import com.park.ecommerce.category.CategoryRepository;
-import com.park.ecommerce.exception.inbound.InboundErrorCode;
-import com.park.ecommerce.exception.inbound.InboundException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.inbound.dto.InboundRequest;
 import com.park.ecommerce.inbound.dto.InboundResponse;
 import com.park.ecommerce.outbox.OutboxEvent;
@@ -154,9 +154,9 @@ class InboundIntegrationTest {
 
         assertThatThrownBy(
                 () -> inboundService.receive(request("ASN-I-401", line("SKU-I-401", 10), line("SKU-I-401", 20))))
-                .isInstanceOf(InboundException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(InboundErrorCode.DUPLICATE_LINE_PRODUCT);
+                .isEqualTo(ProductErrorCode.DUPLICATE_LINE_PRODUCT);
         assertThat(quantityOf(a)).isZero();
         assertThat(findInbound("ASN-I-401")).isEmpty();
     }

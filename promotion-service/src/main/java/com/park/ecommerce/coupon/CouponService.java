@@ -8,8 +8,8 @@ import com.park.ecommerce.coupon.domain.MemberCouponStatus;
 import com.park.ecommerce.coupon.dto.CouponReserveRequest;
 import com.park.ecommerce.coupon.dto.CouponReserveResponse;
 import com.park.ecommerce.coupon.dto.MemberCouponResponse;
-import com.park.ecommerce.exception.coupon.CouponErrorCode;
-import com.park.ecommerce.exception.coupon.CouponException;
+import com.park.ecommerce.exception.CouponErrorCode;
+import com.park.ecommerce.exception.CouponException;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -131,11 +131,11 @@ public class CouponService {
         }
         // 같은 회원의 동시 요청
         if (constraintName.contains(MemberCoupon.UK_COUPON_MEMBER)) {
-            return new CouponException(CouponErrorCode.ALREADY_ISSUED);
+            return new CouponException(CouponErrorCode.ALREADY_ISSUED, e);
         }
         // 이미 쓰인 번호 - Redis가 상태를 잃었거나 오래된 값으로 돌아온 경우
         if (constraintName.contains(MemberCoupon.UK_COUPON_SLOT)) {
-            return new CouponException(CouponErrorCode.COUPON_ISSUE_UNAVAILABLE);
+            return new CouponException(CouponErrorCode.COUPON_ISSUE_UNAVAILABLE, e);
         }
         return e;
     }

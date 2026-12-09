@@ -4,7 +4,6 @@ import com.park.ecommerce.client.promotion.dto.CouponReservationRequest;
 import com.park.ecommerce.client.promotion.dto.CouponReservationResponse;
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
-import com.park.ecommerce.exception.PromotionServiceUnavailableException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -39,7 +38,7 @@ public class PromotionApiClient {
                             .body(CouponReservationResponse.class))
                     .discountAmount();
         } catch (ResourceAccessException e) {
-            throw new PromotionServiceUnavailableException();
+            throw new PromotionServiceFailureException("promotion-service 호출 실패: " + e.getMessage(), e);
         }
     }
 
@@ -56,7 +55,7 @@ public class PromotionApiClient {
                     .getStatusCode()
                     .is2xxSuccessful();
         } catch (ResourceAccessException e) {
-            throw new PromotionServiceUnavailableException();
+            throw new PromotionServiceFailureException("promotion-service 호출 실패: " + e.getMessage(), e);
         }
     }
 
@@ -68,7 +67,7 @@ public class PromotionApiClient {
                     .retrieve()
                     .toBodilessEntity();
         } catch (ResourceAccessException e) {
-            throw new PromotionServiceUnavailableException();
+            throw new PromotionServiceFailureException("promotion-service 호출 실패: " + e.getMessage(), e);
         }
     }
 }

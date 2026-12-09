@@ -5,8 +5,8 @@ import com.park.ecommerce.coupon.domain.Coupon;
 import com.park.ecommerce.coupon.domain.CouponRepository;
 import com.park.ecommerce.coupon.domain.CouponType;
 import com.park.ecommerce.coupon.domain.MemberCouponRepository;
-import com.park.ecommerce.exception.coupon.CouponErrorCode;
-import com.park.ecommerce.exception.coupon.CouponException;
+import com.park.ecommerce.exception.CouponErrorCode;
+import com.park.ecommerce.exception.CouponException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
@@ -56,8 +56,8 @@ public class CouponIssueFacade {
             throw e;
         } catch (RuntimeException e) {
             // 커밋됐는지 알 수 없는 실패도 반납 - 실제로 커밋됐다면 이 번호를 다시 받은 요청은 유니크 제약에 막힘
+            // 기록은 GlobalExceptionHandler의 안전망이 ERROR와 스택 트레이스로 남김
             if (slotNo != null) {
-                log.warn("[쿠폰 발급] DB 처리 실패, 번호 반납 couponId={}, memberId={}, slotNo={}", couponId, memberId, slotNo, e);
                 restore(couponId, () -> couponStockRepository.cancel(couponId, slotNo, memberId));
             }
             throw e;
@@ -82,8 +82,9 @@ public class CouponIssueFacade {
             result = acquireUnlessIssued(coupon, memberId);
         } catch (DataAccessException e) {
             // 번호 없이 DB로 넘겨도 서비스가 거부하므로 바로 실패시킴
-            log.warn("[쿠폰 발급] 번호 확인 실패, 발급 거부 couponId={}", coupon.getId(), e);
-            throw new CouponException(CouponErrorCode.COUPON_ISSUE_UNAVAILABLE);
+            // 기록은 GlobalExceptionHandler가 WARN으로 남기며, Redis 장애 원인은 상세 메시지에 담고 스택은 생략됨
+            throw new CouponException(CouponErrorCode.COUPON_ISSUE_UNAVAILABLE,
+                    "[쿠폰 발급] Redis 번호 확인 실패 couponId=" + coupon.getId() + ", 원인=" + e.getMessage(), e);
         }
         return switch (result.status()) {
             case ACQUIRED -> result.slotNo();
@@ -155,7 +156,7 @@ public class CouponIssueFacade {
         try {
             action.run();
         } catch (DataAccessException e) {
-            log.warn("[쿠폰 발급] Redis 번호 복구 실패 - 발급되지 못한 수량이 남을 수 있음 couponId={}", couponId, e);
+            log.error("[쿠폰 발급] Redis 번호 복구 실패 - 발급되지 못한 수량이 남을 수 있음 couponId={}", couponId, e);
         }
     }
 }

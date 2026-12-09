@@ -4,7 +4,7 @@ import com.park.ecommerce.client.product.ProductApiClient;
 import com.park.ecommerce.config.RestClientConfig;
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
-import com.park.ecommerce.exception.ProductServiceUnavailableException;
+import com.park.ecommerce.client.product.ProductServiceFailureException;
 import com.park.ecommerce.client.product.dto.StockReservationRequest;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -127,7 +127,7 @@ class ProductApiClientTest {
         responseStatus = 500;
 
         assertThatThrownBy(() -> productApiClient.confirmReservation("ORDER-0001"))
-                .isInstanceOf(ProductServiceUnavailableException.class);
+                .isInstanceOf(ProductServiceFailureException.class);
     }
 
     @Test
@@ -146,7 +146,7 @@ class ProductApiClientTest {
         responseStatus = 500;
 
         assertThatThrownBy(() -> productApiClient.reserveStock(REQUEST))
-                .isInstanceOf(ProductServiceUnavailableException.class);
+                .isInstanceOf(ProductServiceFailureException.class);
     }
 
     @Test
@@ -155,6 +155,6 @@ class ProductApiClientTest {
         server.stop(0);
 
         assertThatThrownBy(() -> productApiClient.reserveStock(REQUEST))
-                .isInstanceOf(ProductServiceUnavailableException.class);
+                .isInstanceOf(ProductServiceFailureException.class);
     }
 }

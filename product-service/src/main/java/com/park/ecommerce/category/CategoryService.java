@@ -3,8 +3,8 @@ package com.park.ecommerce.category;
 import com.park.ecommerce.category.dto.CategoryRequest;
 import com.park.ecommerce.category.dto.CategoryResponse;
 import com.park.ecommerce.category.dto.CategoryTreeResponse;
-import com.park.ecommerce.exception.category.CategoryErrorCode;
-import com.park.ecommerce.exception.category.CategoryException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -50,10 +50,10 @@ public class CategoryService {
     // 상품이 상위 카테고리에 바로 붙으면 하위 카테고리로 필터링할 때 빠지므로 하위 카테고리에만 연결
     public Category getSubCategory(Long categoryId) {
         Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new CategoryException(CategoryErrorCode.CATEGORY_NOT_FOUND));
+                .orElseThrow(() -> new ProductException(ProductErrorCode.CATEGORY_NOT_FOUND));
 
         if (category.isTopLevel()) {
-            throw new CategoryException(CategoryErrorCode.NOT_SUB_CATEGORY);
+            throw new ProductException(ProductErrorCode.NOT_SUB_CATEGORY);
         }
 
         return category;
@@ -79,10 +79,10 @@ public class CategoryService {
     // 상위 카테고리 아래에만 하위 카테고리를 만들 수 있도록 함
     private void validateParent(Long parentId) {
         Category parent = categoryRepository.findById(parentId)
-                .orElseThrow(() -> new CategoryException(CategoryErrorCode.CATEGORY_NOT_FOUND));
+                .orElseThrow(() -> new ProductException(ProductErrorCode.CATEGORY_NOT_FOUND));
 
         if (!parent.isTopLevel()) {
-            throw new CategoryException(CategoryErrorCode.INVALID_PARENT_CATEGORY);
+            throw new ProductException(ProductErrorCode.INVALID_PARENT_CATEGORY);
         }
     }
 }

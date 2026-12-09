@@ -2,8 +2,8 @@ package com.park.ecommerce.coupon;
 
 import com.park.ecommerce.coupon.dto.CouponReserveRequest;
 import com.park.ecommerce.coupon.dto.CouponReserveResponse;
-import com.park.ecommerce.exception.coupon.CouponErrorCode;
-import com.park.ecommerce.exception.coupon.CouponException;
+import com.park.ecommerce.exception.CouponErrorCode;
+import com.park.ecommerce.exception.CouponException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

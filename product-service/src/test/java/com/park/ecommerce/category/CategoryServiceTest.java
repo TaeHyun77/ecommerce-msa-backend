@@ -3,8 +3,8 @@ package com.park.ecommerce.category;
 import com.park.ecommerce.category.dto.CategoryRequest;
 import com.park.ecommerce.category.dto.CategoryResponse;
 import com.park.ecommerce.category.dto.CategoryTreeResponse;
-import com.park.ecommerce.exception.category.CategoryErrorCode;
-import com.park.ecommerce.exception.category.CategoryException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -55,9 +55,9 @@ class CategoryServiceTest {
         given(categoryRepository.findById(2L)).willReturn(Optional.of(category(2L, "쭈꾸미·낙지·오징어", 1L)));
 
         assertThatThrownBy(() -> categoryService.register(new CategoryRequest("쭈꾸미", 2L)))
-                .isInstanceOf(CategoryException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(CategoryErrorCode.INVALID_PARENT_CATEGORY);
+                .isEqualTo(ProductErrorCode.INVALID_PARENT_CATEGORY);
 
         verify(categoryRepository, never()).save(any());
     }
@@ -68,9 +68,9 @@ class CategoryServiceTest {
         given(categoryRepository.findById(99L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> categoryService.register(new CategoryRequest("쭈꾸미·낙지·오징어", 99L)))
-                .isInstanceOf(CategoryException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(CategoryErrorCode.CATEGORY_NOT_FOUND);
+                .isEqualTo(ProductErrorCode.CATEGORY_NOT_FOUND);
     }
 
     @Test
@@ -105,9 +105,9 @@ class CategoryServiceTest {
         given(categoryRepository.findById(1L)).willReturn(Optional.of(category(1L, "해산물", null)));
 
         assertThatThrownBy(() -> categoryService.getSubCategory(1L))
-                .isInstanceOf(CategoryException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(CategoryErrorCode.NOT_SUB_CATEGORY);
+                .isEqualTo(ProductErrorCode.NOT_SUB_CATEGORY);
     }
 
     @Test
@@ -116,9 +116,9 @@ class CategoryServiceTest {
         given(categoryRepository.findById(99L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> categoryService.getSubCategory(99L))
-                .isInstanceOf(CategoryException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(CategoryErrorCode.CATEGORY_NOT_FOUND);
+                .isEqualTo(ProductErrorCode.CATEGORY_NOT_FOUND);
     }
 
     @Test

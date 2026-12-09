@@ -1,5 +1,7 @@
 package com.park.ecommerce.cart;
 
+import com.park.ecommerce.cart.domain.CartItem;
+import com.park.ecommerce.cart.domain.CartItemRepository;
 import com.park.ecommerce.cart.dto.CartItemResponse;
 import com.park.ecommerce.cart.dto.CartResponse;
 import com.park.ecommerce.exception.OrderErrorCode;

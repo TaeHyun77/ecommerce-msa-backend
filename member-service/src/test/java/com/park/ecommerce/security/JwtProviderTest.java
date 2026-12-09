@@ -16,7 +16,7 @@ class JwtProviderTest {
     void createsAndParsesAccessToken() {
         String token = jwtProvider.createAccessToken(1L, Role.USER);
 
-        assertThat(jwtProvider.isValid(token)).isTrue();
+        assertThat(jwtProvider.validate(token)).isEqualTo(JwtProvider.TokenStatus.VALID);
         assertThat(jwtProvider.getMemberId(token)).isEqualTo(1L);
         assertThat(jwtProvider.getRole(token)).isEqualTo(Role.USER);
     }
@@ -38,12 +38,12 @@ class JwtProviderTest {
 
         Thread.sleep(10);
 
-        assertThat(shortLivedProvider.isValid(token)).isFalse();
+        assertThat(shortLivedProvider.validate(token)).isEqualTo(JwtProvider.TokenStatus.EXPIRED);
     }
 
     @Test
     @DisplayName("형식이 올바르지 않은 토큰은 유효하지 않다")
     void malformedTokenIsInvalid() {
-        assertThat(jwtProvider.isValid("not-a-valid-jwt")).isFalse();
+        assertThat(jwtProvider.validate("not-a-valid-jwt")).isEqualTo(JwtProvider.TokenStatus.MALFORMED);
     }
 }

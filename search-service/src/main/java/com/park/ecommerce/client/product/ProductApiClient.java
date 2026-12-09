@@ -1,6 +1,6 @@
 package com.park.ecommerce.client.product;
 
-import com.park.ecommerce.exception.ProductServiceUnavailableException;
+import com.park.ecommerce.exception.ProductServiceFailureException;
 import com.park.ecommerce.search.dto.ProductSummaryResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ public class ProductApiClient {
                     .body(new ParameterizedTypeReference<List<ProductSummaryResponse>>() {});
         } catch (ResourceAccessException e) {
             // 타임아웃, 커넥션 거부 등 HTTP 상태 코드 이전 단계의 통신 실패 - defaultStatusHandler로는 잡히지 않음
-            throw new ProductServiceUnavailableException();
+            throw new ProductServiceFailureException("product-service 호출 실패: " + e.getMessage(), e);
         }
     }
 }

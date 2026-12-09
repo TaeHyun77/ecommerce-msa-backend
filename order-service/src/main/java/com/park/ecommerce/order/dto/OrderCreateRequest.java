@@ -1,6 +1,6 @@
 package com.park.ecommerce.order.dto;
 
-import com.park.ecommerce.cart.CartItem;
+import com.park.ecommerce.cart.domain.CartItem;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

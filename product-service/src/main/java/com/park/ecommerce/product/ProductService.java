@@ -2,8 +2,8 @@ package com.park.ecommerce.product;
 
 import com.park.ecommerce.category.Category;
 import com.park.ecommerce.category.CategoryService;
-import com.park.ecommerce.exception.product.ProductErrorCode;
-import com.park.ecommerce.exception.product.ProductException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.outbox.OutboxEvent;
 import com.park.ecommerce.outbox.OutboxEventRepository;
 import com.park.ecommerce.product.dto.ProductCreateRequest;

@@ -1,13 +1,13 @@
 package com.park.ecommerce.member;
 
 import com.park.ecommerce.auth.RefreshTokenRepository;
-import com.park.ecommerce.exception.AuthErrorCode;
-import com.park.ecommerce.exception.AuthException;
+import com.park.ecommerce.client.order.OrderApiClient;
+import com.park.ecommerce.client.order.dto.MemberOrderResponse;
+import com.park.ecommerce.exception.MemberErrorCode;
+import com.park.ecommerce.exception.MemberException;
 import com.park.ecommerce.member.domain.Member;
 import com.park.ecommerce.member.dto.MemberResponse;
 import com.park.ecommerce.member.repository.MemberRepository;
-import com.park.ecommerce.client.order.OrderApiClient;
-import com.park.ecommerce.client.order.dto.MemberOrderResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +25,7 @@ public class MemberService {
     @Transactional(readOnly = true)
     public MemberResponse getMyInfo(Long memberId) {
         Member member = memberRepository.findById(memberId)
-                .orElseThrow(() -> new AuthException(AuthErrorCode.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new MemberException(MemberErrorCode.MEMBER_NOT_FOUND));
 
         return MemberResponse.from(member);
     }
@@ -33,10 +33,10 @@ public class MemberService {
     @Transactional
     public void withdraw(Long memberId) {
         Member member = memberRepository.findById(memberId)
-                .orElseThrow(() -> new AuthException(AuthErrorCode.MEMBER_NOT_FOUND));
+                .orElseThrow(() -> new MemberException(MemberErrorCode.MEMBER_NOT_FOUND));
 
         if (member.isWithdrawn()) {
-            throw new AuthException(AuthErrorCode.ALREADY_WITHDRAWN_MEMBER);
+            throw new MemberException(MemberErrorCode.ALREADY_WITHDRAWN_MEMBER);
         }
 
         member.withdraw();

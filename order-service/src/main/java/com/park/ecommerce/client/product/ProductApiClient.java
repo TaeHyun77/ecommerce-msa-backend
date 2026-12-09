@@ -2,7 +2,6 @@ package com.park.ecommerce.client.product;
 
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
-import com.park.ecommerce.exception.ProductServiceUnavailableException;
 import com.park.ecommerce.client.product.dto.ProductSummaryResponse;
 import com.park.ecommerce.client.product.dto.StockReservationRequest;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -33,7 +32,7 @@ public class ProductApiClient {
                     .body(new ParameterizedTypeReference<>() {
                     });
         } catch (ResourceAccessException e) {
-            throw new ProductServiceUnavailableException();
+            throw new ProductServiceFailureException("product-service 호출 실패: " + e.getMessage(), e);
         }
     }
 
@@ -50,7 +49,7 @@ public class ProductApiClient {
                     })
                     .toBodilessEntity();
         } catch (ResourceAccessException e) {
-            throw new ProductServiceUnavailableException();
+            throw new ProductServiceFailureException("product-service 호출 실패: " + e.getMessage(), e);
         }
     }
 
@@ -67,7 +66,7 @@ public class ProductApiClient {
                     .getStatusCode()
                     .is2xxSuccessful();
         } catch (ResourceAccessException e) {
-            throw new ProductServiceUnavailableException();
+            throw new ProductServiceFailureException("product-service 호출 실패: " + e.getMessage(), e);
         }
     }
 
@@ -79,7 +78,7 @@ public class ProductApiClient {
                     .retrieve()
                     .toBodilessEntity();
         } catch (ResourceAccessException e) {
-            throw new ProductServiceUnavailableException();
+            throw new ProductServiceFailureException("product-service 호출 실패: " + e.getMessage(), e);
         }
     }
 }

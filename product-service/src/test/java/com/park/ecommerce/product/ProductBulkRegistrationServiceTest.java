@@ -2,9 +2,9 @@ package com.park.ecommerce.product;
 
 import com.park.ecommerce.category.CategoryPath;
 import com.park.ecommerce.category.CategoryService;
-import com.park.ecommerce.exception.ErrorDetail;
-import com.park.ecommerce.exception.product.ProductErrorCode;
-import com.park.ecommerce.exception.product.ProductException;
+import com.park.ecommerce.common.exception.ErrorDetail;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.product.dto.ProductBulkCreateRequest;
 import com.park.ecommerce.product.dto.ProductBulkCreateResponse;
 import com.park.ecommerce.product.status.StorageType;

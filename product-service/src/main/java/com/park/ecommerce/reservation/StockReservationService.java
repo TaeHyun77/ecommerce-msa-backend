@@ -1,7 +1,7 @@
 package com.park.ecommerce.reservation;
 
-import com.park.ecommerce.exception.reservation.ReservationErrorCode;
-import com.park.ecommerce.exception.reservation.ReservationException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.product.ProductService;
 import com.park.ecommerce.reservation.domain.StockReservation;
 import com.park.ecommerce.reservation.domain.StockReservationRepository;
@@ -59,13 +59,13 @@ public class StockReservationService {
         }
 
         StockReservation reservation = stockReservationRepository.findByOrderNo(orderNo)
-                .orElseThrow(() -> new ReservationException(ReservationErrorCode.RESERVATION_NOT_FOUND));
+                .orElseThrow(() -> new ProductException(ProductErrorCode.RESERVATION_NOT_FOUND));
         // 승인 결과를 몰라 order-service가 다시 확정을 요청한 경우 - 이미 확정됐으면 성공으로 응답
         if (reservation.isConfirmed()) {
             return;
         }
 
-        throw new ReservationException(ReservationErrorCode.RESERVATION_EXPIRED);
+        throw new ProductException(ProductErrorCode.RESERVATION_EXPIRED);
     }
 
     // 이미 해제됐거나 선점이 없으면 아무것도 하지 않는다 - 승인 복구 과정에서 같은 해제가 반복돼도 재고가 한 번만 복구되도록

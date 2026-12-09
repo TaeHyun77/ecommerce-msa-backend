@@ -1,3 +1,16 @@
+// common은 search-service처럼 JPA나 서블릿을 쓰지 않는 모듈도 의존하므로, 필요한 라이브러리는 compileOnly로만 두고
+// 실행 시에는 각 서비스가 직접 선언한 의존성을 쓴다 - implementation으로 두면 JPA가 전이되어 DataSource 자동 설정이 실패함
 dependencies {
-	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	compileOnly 'org.springframework.boot:spring-boot-starter-data-jpa'
+	compileOnly 'org.springframework:spring-web'
+	compileOnly 'jakarta.servlet:jakarta.servlet-api'
+	// 공통 ErrorResponse의 @JsonInclude용 - 서비스는 웹 스타터로 이미 갖고 있다
+	compileOnly 'com.fasterxml.jackson.core:jackson-annotations'
+	// 서킷 상태 로거용 - 서킷을 쓰는 서비스(member, order, search)가 같은 버전을 직접 선언함
+	compileOnly 'io.github.resilience4j:resilience4j-circuitbreaker:2.4.0'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework:spring-web'
+	testImplementation 'jakarta.servlet:jakarta.servlet-api'
+	testImplementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.4.0'
 }

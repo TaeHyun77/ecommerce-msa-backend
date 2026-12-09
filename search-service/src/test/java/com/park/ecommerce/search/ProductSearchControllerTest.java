@@ -1,6 +1,6 @@
 package com.park.ecommerce.search;
 
-import com.park.ecommerce.exception.ProductServiceUnavailableException;
+import com.park.ecommerce.exception.ProductServiceFailureException;
 import com.park.ecommerce.exception.SearchErrorCode;
 import com.park.ecommerce.exception.SearchException;
 import com.park.ecommerce.keyword.SearchSource;
@@ -134,7 +134,7 @@ class ProductSearchControllerTest {
     @DisplayName("product-service 장애면 503을 응답한다")
     void respondsServiceUnavailableWhenProductServiceDown() throws Exception {
         given(productSearchService.search(anyString(), anyInt(), anyInt(), any(), any()))
-                .willThrow(new ProductServiceUnavailableException());
+                .willThrow(new ProductServiceFailureException());
 
         mockMvc.perform(get("/api/search/products").param("q", "고등어"))
                 .andExpect(status().isServiceUnavailable())

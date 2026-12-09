@@ -14,6 +14,7 @@ import com.park.ecommerce.toss.dto.TossPaymentResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -140,7 +141,8 @@ class PaymentServiceTest {
     void leavesRequestedWithoutInquiryWhenNoResponse() {
         String orderNo = newOrderNo();
         given(tossPaymentsClient.confirm(PAYMENT_KEY, orderNo, AMOUNT))
-                .willThrow(TossPaymentsException.noResponse("토스페이먼츠 호출 실패: Read timed out"));
+                .willThrow(TossPaymentsException.noResponse(
+                        "토스페이먼츠 호출 실패: Read timed out", new ResourceAccessException("Read timed out")));
 
         assertResultUnknown(orderNo);
         verify(tossPaymentsClient, never()).find(anyString());
@@ -164,7 +166,8 @@ class PaymentServiceTest {
         given(tossPaymentsClient.confirm(PAYMENT_KEY, orderNo, AMOUNT))
                 .willThrow(new TossPaymentsException("FAILED_INTERNAL_SYSTEM_PROCESSING", "내부 시스템 처리 작업이 실패했습니다."));
         given(tossPaymentsClient.find(PAYMENT_KEY))
-                .willThrow(TossPaymentsException.noResponse("토스페이먼츠 호출 실패: Connection refused"));
+                .willThrow(TossPaymentsException.noResponse(
+                        "토스페이먼츠 호출 실패: Connection refused", new ResourceAccessException("Connection refused")));
 
         assertResultUnknown(orderNo);
     }
@@ -189,7 +192,8 @@ class PaymentServiceTest {
     void retriesRequestedPayment() {
         String orderNo = newOrderNo();
         given(tossPaymentsClient.confirm(PAYMENT_KEY, orderNo, AMOUNT))
-                .willThrow(TossPaymentsException.noResponse("토스페이먼츠 호출 실패: Read timed out"))
+                .willThrow(TossPaymentsException.noResponse(
+                        "토스페이먼츠 호출 실패: Read timed out", new ResourceAccessException("Read timed out")))
                 .willReturn(tossPayment(orderNo, "DONE"));
         assertResultUnknown(orderNo);
 
@@ -259,7 +263,8 @@ class PaymentServiceTest {
         String orderNo = newOrderNo();
         paymentRepository.save(completed(orderNo));
         given(tossPaymentsClient.cancel(PAYMENT_KEY, "주문 취소", "cancel-" + orderNo))
-                .willThrow(TossPaymentsException.noResponse("토스페이먼츠 호출 실패: Read timed out"))
+                .willThrow(TossPaymentsException.noResponse(
+                        "토스페이먼츠 호출 실패: Read timed out", new ResourceAccessException("Read timed out")))
                 .willReturn(canceledTossPayment(orderNo));
 
         assertCancelResultUnknown(orderNo);
@@ -300,7 +305,7 @@ class PaymentServiceTest {
         assertThatThrownBy(() -> paymentService.cancel(newOrderNo()))
                 .isInstanceOf(PaymentException.class)
                 .extracting("errorCode")
-                .isEqualTo(PaymentErrorCode.PAYMENT_NOT_FOUND);
+                .isEqualTo(PaymentErrorCode.CANCEL_PAYMENT_NOT_FOUND);
     }
 
     @Test

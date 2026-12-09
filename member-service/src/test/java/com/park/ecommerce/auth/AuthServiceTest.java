@@ -1,8 +1,8 @@
 package com.park.ecommerce.auth;
 
 import com.park.ecommerce.auth.dto.TokenResponse;
-import com.park.ecommerce.exception.AuthErrorCode;
-import com.park.ecommerce.exception.AuthException;
+import com.park.ecommerce.exception.MemberErrorCode;
+import com.park.ecommerce.exception.MemberException;
 import com.park.ecommerce.member.domain.Member;
 import com.park.ecommerce.member.domain.Provider;
 import com.park.ecommerce.member.domain.Role;
@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.logging.LogLevel;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
@@ -62,12 +63,33 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("유효하지 않은 토큰이면 재발급을 거부한다")
+    @DisplayName("형식이 깨진 토큰이면 재발급을 거부하고, 위조 신호일 수 있어 WARN으로 기록한다")
     void rejectsInvalidToken() {
         assertThatThrownBy(() -> authService.reissue("invalid-token"))
-                .isInstanceOf(AuthException.class)
-                .extracting(e -> ((AuthException) e).getErrorCode())
-                .isEqualTo(AuthErrorCode.INVALID_TOKEN);
+                .isInstanceOfSatisfying(MemberException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(MemberErrorCode.INVALID_TOKEN);
+                    assertThat(e.getLogLevel()).isEqualTo(LogLevel.WARN);
+                });
+    }
+
+    @Test
+    @DisplayName("리프레시 토큰이 없거나 만료됐으면 REFRESH_TOKEN_EXPIRED로 거부하고, 정상 흐름이라 INFO로 기록한다")
+    void rejectsMissingOrExpiredTokenAsInfo() throws InterruptedException {
+        JwtProvider shortLivedProvider = new JwtProvider(SECRET, 1L, 1L);
+        AuthService shortLivedService = new AuthService(shortLivedProvider, refreshTokenRepository, memberRepository);
+        String expiredToken = shortLivedProvider.createRefreshToken(1L);
+        Thread.sleep(10);
+
+        assertThatThrownBy(() -> authService.reissue(null))
+                .isInstanceOfSatisfying(MemberException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(MemberErrorCode.REFRESH_TOKEN_EXPIRED);
+                    assertThat(e.getLogLevel()).isEqualTo(LogLevel.INFO);
+                });
+        assertThatThrownBy(() -> shortLivedService.reissue(expiredToken))
+                .isInstanceOfSatisfying(MemberException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(MemberErrorCode.REFRESH_TOKEN_EXPIRED);
+                    assertThat(e.getLogLevel()).isEqualTo(LogLevel.INFO);
+                });
     }
 
     @Test
@@ -77,9 +99,9 @@ class AuthServiceTest {
         given(refreshTokenRepository.findByMemberId(1L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.reissue(refreshToken))
-                .isInstanceOf(AuthException.class)
-                .extracting(e -> ((AuthException) e).getErrorCode())
-                .isEqualTo(AuthErrorCode.REFRESH_TOKEN_NOT_FOUND);
+                .isInstanceOf(MemberException.class)
+                .extracting(e -> ((MemberException) e).getErrorCode())
+                .isEqualTo(MemberErrorCode.REFRESH_TOKEN_NOT_FOUND);
     }
 
     @Test
@@ -90,9 +112,10 @@ class AuthServiceTest {
         given(refreshTokenRepository.findByMemberId(1L)).willReturn(Optional.of(savedToken));
 
         assertThatThrownBy(() -> authService.reissue(requestToken))
-                .isInstanceOf(AuthException.class)
-                .extracting(e -> ((AuthException) e).getErrorCode())
-                .isEqualTo(AuthErrorCode.REFRESH_TOKEN_MISMATCH);
+                .isInstanceOfSatisfying(MemberException.class, e -> {
+                    assertThat(e.getErrorCode()).isEqualTo(MemberErrorCode.REFRESH_TOKEN_MISMATCH);
+                    assertThat(e.getLogLevel()).isEqualTo(LogLevel.WARN);
+                });
 
         verify(refreshTokenRepository).deleteByMemberId(1L);
     }

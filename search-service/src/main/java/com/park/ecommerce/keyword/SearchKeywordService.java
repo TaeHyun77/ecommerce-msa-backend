@@ -41,7 +41,8 @@ public class SearchKeywordService {
                 searchKeywordCountRepository.increment(LocalDate.now(), keyword);
             }
         } catch (DataAccessException e) {
-            log.warn("[검색어 기록] 저장소 접근 실패로 건너뜀 keyword={}, 사유={}", keyword, e.getMessage());
+            // 검색어 원문은 개인정보가 섞일 수 있어 길이만 남김
+            log.warn("[검색어 기록] 저장소 접근 실패로 건너뜀 검색어 길이={}, 사유={}", keyword.length(), e.getMessage());
         }
     }
 
