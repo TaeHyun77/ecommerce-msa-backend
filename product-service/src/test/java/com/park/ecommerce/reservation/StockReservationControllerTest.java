@@ -1,7 +1,7 @@
 package com.park.ecommerce.reservation;
 
-import com.park.ecommerce.exception.reservation.ReservationErrorCode;
-import com.park.ecommerce.exception.reservation.ReservationException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,14 +34,16 @@ class StockReservationControllerTest {
     @Test
     @DisplayName("재고를 선점하면 204를 응답한다")
     void reserves() throws Exception {
-        mockMvc.perform(post("/internal/stock-reservations").contentType(MediaType.APPLICATION_JSON).content(reservation("2099-01-01T00:00:00")))
+        mockMvc.perform(post("/internal/stock-reservations").contentType(MediaType.APPLICATION_JSON)
+                .content(reservation("2099-01-01T00:00:00")))
                 .andExpect(status().isNoContent());
     }
 
     @Test
     @DisplayName("만료 시각이 이미 지난 선점 요청은 400을 응답한다")
     void rejectsPastExpiresAt() throws Exception {
-        mockMvc.perform(post("/internal/stock-reservations").contentType(MediaType.APPLICATION_JSON).content(reservation("2000-01-01T00:00:00")))
+        mockMvc.perform(post("/internal/stock-reservations").contentType(MediaType.APPLICATION_JSON)
+                .content(reservation("2000-01-01T00:00:00")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
     }
@@ -56,7 +58,8 @@ class StockReservationControllerTest {
     @Test
     @DisplayName("만료되거나 해제된 선점을 확정하면 409와 오류 코드를 응답한다")
     void rejectsConfirmOfExpiredReservation() throws Exception {
-        willThrow(new ReservationException(ReservationErrorCode.RESERVATION_EXPIRED)).given(stockReservationService).confirm("ORDER-0001");
+        willThrow(new ProductException(ProductErrorCode.RESERVATION_EXPIRED))
+                .given(stockReservationService).confirm("ORDER-0001");
 
         mockMvc.perform(post("/internal/stock-reservations/ORDER-0001/confirm"))
                 .andExpect(status().isConflict())

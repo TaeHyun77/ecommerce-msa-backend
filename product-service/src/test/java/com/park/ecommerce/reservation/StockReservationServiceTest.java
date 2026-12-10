@@ -2,10 +2,8 @@ package com.park.ecommerce.reservation;
 
 import com.park.ecommerce.category.Category;
 import com.park.ecommerce.category.CategoryRepository;
-import com.park.ecommerce.exception.product.ProductErrorCode;
-import com.park.ecommerce.exception.product.ProductException;
-import com.park.ecommerce.exception.reservation.ReservationErrorCode;
-import com.park.ecommerce.exception.reservation.ReservationException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.product.Product;
 import com.park.ecommerce.product.ProductRepository;
 import com.park.ecommerce.product.ProductService;
@@ -85,7 +83,8 @@ class StockReservationServiceTest {
         Long lacking = productWithStock(1);
         String orderNo = newOrderNo();
 
-        assertThatThrownBy(() -> stockReservationService.reserve(request(orderNo, inTenMinutes(), item(enough, 3), item(lacking, 2))))
+        assertThatThrownBy(() -> stockReservationService.reserve(
+                request(orderNo, inTenMinutes(), item(enough, 3), item(lacking, 2))))
                 .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
                 .isEqualTo(ProductErrorCode.INSUFFICIENT_STOCK);
@@ -111,7 +110,8 @@ class StockReservationServiceTest {
     @Test
     @DisplayName("존재하지 않는 상품이 있으면 재고 부족이 아닌 상품 없음으로 거절한다")
     void rejectsUnknownProduct() {
-        assertThatThrownBy(() -> stockReservationService.reserve(request(newOrderNo(), inTenMinutes(), item(Long.MAX_VALUE, 1))))
+        assertThatThrownBy(
+                () -> stockReservationService.reserve(request(newOrderNo(), inTenMinutes(), item(Long.MAX_VALUE, 1))))
                 .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
                 .isEqualTo(ProductErrorCode.PRODUCT_NOT_FOUND);
@@ -144,9 +144,9 @@ class StockReservationServiceTest {
         String orderNo = reserve(productWithStock(10), LocalDateTime.now().minusSeconds(1));
 
         assertThatThrownBy(() -> stockReservationService.confirm(orderNo))
-                .isInstanceOf(ReservationException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(ReservationErrorCode.RESERVATION_EXPIRED);
+                .isEqualTo(ProductErrorCode.RESERVATION_EXPIRED);
 
         assertThat(statusOf(orderNo)).isEqualTo(StockReservationStatus.RESERVED);
     }
@@ -155,9 +155,9 @@ class StockReservationServiceTest {
     @DisplayName("선점이 없는 주문번호를 확정하면 선점 없음으로 거절한다")
     void rejectsConfirmOfUnknownOrder() {
         assertThatThrownBy(() -> stockReservationService.confirm(newOrderNo()))
-                .isInstanceOf(ReservationException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(ReservationErrorCode.RESERVATION_NOT_FOUND);
+                .isEqualTo(ProductErrorCode.RESERVATION_NOT_FOUND);
     }
 
     @Test
@@ -210,9 +210,9 @@ class StockReservationServiceTest {
         stockReservationService.release(orderNo);
 
         assertThatThrownBy(() -> stockReservationService.confirm(orderNo))
-                .isInstanceOf(ReservationException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(ReservationErrorCode.RESERVATION_EXPIRED);
+                .isEqualTo(ProductErrorCode.RESERVATION_EXPIRED);
     }
 
     @Test
@@ -246,7 +246,8 @@ class StockReservationServiceTest {
         String orderNo = reserve(productId, inTenMinutes());
         stockReservationService.confirm(orderNo);
         // 확정은 만료 시각 전에만 가능하므로, 확정 후 만료 시각이 지난 상황을 DB에서 직접 만든다
-        jdbcTemplate.update("update stock_reservation set expires_at = ? where order_no = ?", LocalDateTime.now().minusSeconds(1), orderNo);
+        jdbcTemplate.update("update stock_reservation set expires_at = ? where order_no = ?",
+                LocalDateTime.now().minusSeconds(1), orderNo);
 
         stockReservationExpiryScheduler.releaseExpiredReservations();
 
@@ -256,7 +257,8 @@ class StockReservationServiceTest {
 
     private Long productWithStock(int stock) {
         Long productId = productService.register(new ProductCreateRequest(
-                "SKU-" + UUID.randomUUID(), "선점 테스트 상품", null, null, StorageType.ROOM_TEMPERATURE, 1_000, null, subCategoryId()
+                "SKU-" + UUID.randomUUID(), "선점 테스트 상품", null, null, StorageType.ROOM_TEMPERATURE, 1_000, null,
+                        subCategoryId()
         )).productId();
         productService.increaseStock(productId, stock);
         return productId;
@@ -289,7 +291,8 @@ class StockReservationServiceTest {
         return LocalDateTime.now().plusMinutes(10);
     }
 
-    private static StockReservationRequest request(String orderNo, LocalDateTime expiresAt, StockReservationRequest.Item... items) {
+    private static StockReservationRequest request(String orderNo, LocalDateTime expiresAt,
+            StockReservationRequest.Item... items) {
         return new StockReservationRequest(orderNo, expiresAt, List.of(items));
     }
 

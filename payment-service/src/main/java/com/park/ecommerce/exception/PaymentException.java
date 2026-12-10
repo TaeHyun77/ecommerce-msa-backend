@@ -1,13 +1,22 @@
 package com.park.ecommerce.exception;
 
-import lombok.Getter;
+import com.park.ecommerce.common.exception.BusinessException;
 
-@Getter
-public class PaymentException extends RuntimeException {
-    private final PaymentErrorCode errorCode;
-
+public class PaymentException extends BusinessException {
     public PaymentException(PaymentErrorCode errorCode) {
-        super(errorCode.getMessage());
-        this.errorCode = errorCode;
+        super(errorCode);
+    }
+
+    public PaymentException(PaymentErrorCode errorCode, Throwable cause) {
+        super(errorCode, cause);
+    }
+
+    public PaymentException(PaymentErrorCode errorCode, String detail, Throwable cause) {
+        super(errorCode, detail, cause);
+    }
+
+    @Override
+    public PaymentErrorCode getErrorCode() {
+        return (PaymentErrorCode) super.getErrorCode();
     }
 }

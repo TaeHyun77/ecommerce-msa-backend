@@ -2,10 +2,9 @@ package com.park.ecommerce.product;
 
 import com.park.ecommerce.category.CategoryPath;
 import com.park.ecommerce.category.CategoryService;
-import com.park.ecommerce.exception.ErrorDetail;
-import com.park.ecommerce.exception.category.CategoryErrorCode;
-import com.park.ecommerce.exception.product.ProductErrorCode;
-import com.park.ecommerce.exception.product.ProductException;
+import com.park.ecommerce.common.exception.ErrorDetail;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.product.dto.ProductBulkCreateRequest;
 import com.park.ecommerce.product.dto.ProductBulkCreateResponse;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +33,9 @@ public class ProductBulkRegistrationService {
         Map<CategoryPath, Long> subCategoryIds = categoryService.findSubCategoryIdsByPath();
 
         List<ErrorDetail> errors = validate(items, subCategoryIds, findRegisteredCodes(items));
-        if (!errors.isEmpty()) throw new ProductException(ProductErrorCode.INVALID_INPUT, errors);
+        if (!errors.isEmpty()) {
+            throw new ProductException(ProductErrorCode.INVALID_INPUT, errors);
+        }
 
         List<Product> products = items.stream()
                 .map(item -> item.toEntity(subCategoryIds.get(item.categoryPath())))
@@ -44,7 +45,7 @@ public class ProductBulkRegistrationService {
             productJdbcRepository.insertAll(products);
         } catch (DuplicateKeyException e) {
             // 검증 후 저장 전에 다른 요청이 같은 상품코드를 먼저 등록한 경우 - 유니크 제약에 걸려 전체가 롤백
-            throw new ProductException(ProductErrorCode.DUPLICATE_PRODUCT_CODE);
+            throw new ProductException(ProductErrorCode.DUPLICATE_PRODUCT_CODE, e);
         }
 
         return new ProductBulkCreateResponse(products.size());
@@ -74,14 +75,16 @@ public class ProductBulkRegistrationService {
 
             // 같은 코드가 여러 번 나오면 처음 나온 행은 그대로 두고 두 번째 행부터 중복으로 표시
             if (!requestedCodes.add(item.productCode())) {
-                errors.add(new ErrorDetail(field + "productCode", ProductErrorCode.DUPLICATE_PRODUCT_CODE_IN_REQUEST.getMessage()));
+                errors.add(new ErrorDetail(field + "productCode",
+                        ProductErrorCode.DUPLICATE_PRODUCT_CODE_IN_REQUEST.getMessage()));
             } else if (registeredCodes.contains(item.productCode())) { // DB에 이미 등록된 코드
-                errors.add(new ErrorDetail(field + "productCode", ProductErrorCode.DUPLICATE_PRODUCT_CODE.getMessage()));
+                errors.add(
+                        new ErrorDetail(field + "productCode", ProductErrorCode.DUPLICATE_PRODUCT_CODE.getMessage()));
             }
 
             // (상위명, 하위명)이 맞는 하위 카테고리 없음
             if (!subCategoryIds.containsKey(item.categoryPath())) {
-                errors.add(new ErrorDetail(field + "categoryName", CategoryErrorCode.CATEGORY_NOT_FOUND.getMessage()));
+                errors.add(new ErrorDetail(field + "categoryName", ProductErrorCode.CATEGORY_NOT_FOUND.getMessage()));
             }
         }
 

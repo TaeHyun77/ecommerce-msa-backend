@@ -1,12 +1,13 @@
 package com.park.ecommerce.payment;
 
 import com.park.ecommerce.client.payment.PaymentApiClient;
-import com.park.ecommerce.config.RestClientConfig;
-import com.park.ecommerce.exception.PaymentResultUnknownException;
-import com.park.ecommerce.exception.PaymentServiceUnavailableException;
+import com.park.ecommerce.client.payment.PaymentServiceFailureException;
 import com.park.ecommerce.client.payment.dto.PaymentApproveRequest;
 import com.park.ecommerce.client.payment.dto.PaymentApproveResponse;
 import com.park.ecommerce.client.payment.dto.PaymentResponse;
+import com.park.ecommerce.config.RestClientConfig;
+import com.park.ecommerce.exception.OrderErrorCode;
+import com.park.ecommerce.exception.OrderException;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // 서비스 간 계약(요청 형식, 결과 불명 신호)은 실제 HTTP를 거쳐야 검증되므로 JDK 내장 서버로 payment-service를 흉내 낸다
 class PaymentApiClientTest {
-    private static final PaymentApproveRequest REQUEST = new PaymentApproveRequest("ORDER-0001", "tgen_pay_0001", 7_800);
+    private static final PaymentApproveRequest REQUEST =
+            new PaymentApproveRequest("ORDER-0001", "tgen_pay_0001", 7_800);
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
@@ -114,7 +116,7 @@ class PaymentApiClientTest {
 
         responseStatus = 503;
         assertThatThrownBy(() -> paymentApiClient.cancel("ORDER-0001"))
-                .isInstanceOf(PaymentResultUnknownException.class);
+                .isInstanceOf(PaymentServiceFailureException.class);
     }
 
     @Test
@@ -126,19 +128,21 @@ class PaymentApiClientTest {
                 """;
 
         assertThatThrownBy(() -> paymentApiClient.approve(REQUEST))
-                .isInstanceOf(PaymentResultUnknownException.class);
+                .isInstanceOf(PaymentServiceFailureException.class);
     }
 
     @Test
-    @DisplayName("호출 계약 오류(4xx)도 결과를 알 수 없으므로 결과 불명 예외를 던진다")
-    void throwsUnknownOnContractError() {
+    @DisplayName("호출 계약 오류(4xx)는 이쪽 버그라 INTERNAL_ERROR를 던진다 - 승인 쪽 catch가 결과 불명으로 남긴다")
+    void throwsInternalErrorOnContractError() {
         responseStatus = 409;
         responseBody = """
                 { "code": "PAYMENT_REQUEST_MISMATCH", "message": "이미 다른 결제 정보로 승인을 요청한 주문입니다." }
                 """;
 
         assertThatThrownBy(() -> paymentApiClient.approve(REQUEST))
-                .isInstanceOf(PaymentResultUnknownException.class);
+                .isInstanceOf(OrderException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.INTERNAL_ERROR);
     }
 
     @Test
@@ -147,7 +151,7 @@ class PaymentApiClientTest {
         server.stop(0);
 
         assertThatThrownBy(() -> paymentApiClient.approve(REQUEST))
-                .isInstanceOf(PaymentResultUnknownException.class);
+                .isInstanceOf(PaymentServiceFailureException.class);
     }
 
     @Test
@@ -176,11 +180,23 @@ class PaymentApiClientTest {
     }
 
     @Test
+    @DisplayName("결제 정보를 조회할 때 payment-service가 404가 아닌 4xx로 응답하면 이쪽 버그로 보고 INTERNAL_ERROR를 던진다")
+    void throwsInternalErrorOnClientErrorWhenFindingPayment() {
+        responseStatus = 400;
+
+        assertThatThrownBy(() -> paymentApiClient.findPayment("ORDER-0001"))
+                .isInstanceOf(OrderException.class)
+                .isNotInstanceOf(PaymentServiceFailureException.class)
+                .extracting("errorCode")
+                .isEqualTo(OrderErrorCode.INTERNAL_ERROR);
+    }
+
+    @Test
     @DisplayName("결제 정보를 조회할 때 payment-service가 5xx로 응답하면 장애 예외를 던진다")
     void throwsUnavailableOnServerErrorWhenFindingPayment() {
         responseStatus = 500;
 
         assertThatThrownBy(() -> paymentApiClient.findPayment("ORDER-0001"))
-                .isInstanceOf(PaymentServiceUnavailableException.class);
+                .isInstanceOf(PaymentServiceFailureException.class);
     }
 }

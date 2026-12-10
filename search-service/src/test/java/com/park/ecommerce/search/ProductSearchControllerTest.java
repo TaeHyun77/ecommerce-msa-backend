@@ -1,6 +1,6 @@
 package com.park.ecommerce.search;
 
-import com.park.ecommerce.exception.ProductServiceUnavailableException;
+import com.park.ecommerce.exception.ProductServiceFailureException;
 import com.park.ecommerce.exception.SearchErrorCode;
 import com.park.ecommerce.exception.SearchException;
 import com.park.ecommerce.keyword.SearchSource;
@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(ProductSearchController.class)
 class ProductSearchControllerTest {
-    private static final ProductSearchPageResponse EMPTY_PAGE = new ProductSearchPageResponse(List.of(), 0, 20, 0, 0, false);
+    private static final ProductSearchPageResponse EMPTY_PAGE =
+            new ProductSearchPageResponse(List.of(), 0, 20, 0, 0, false);
 
     @Autowired
     private MockMvc mockMvc;
@@ -40,7 +41,8 @@ class ProductSearchControllerTest {
     @Test
     @DisplayName("검색하면 200과 상품 목록과 같은 형식의 결과를 응답한다")
     void respondsSearchResult() throws Exception {
-        given(productSearchService.search("고등어", 1, 10, SearchSource.TYPED, null)).willReturn(new ProductSearchPageResponse(
+        given(productSearchService.search("고등어", 1, 10, SearchSource.TYPED, null))
+                .willReturn(new ProductSearchPageResponse(
                 List.of(new ProductSearchResponse(1L, "노르웨이 고등어", "컬리", 14_900, "FROZEN", null, 2L, false)),
                 1, 10, 11, 2, false
         ));
@@ -58,7 +60,8 @@ class ProductSearchControllerTest {
     @Test
     @DisplayName("페이지를 생략하면 첫 페이지 20개를 검색한다")
     void searchesWithDefaults() throws Exception {
-        given(productSearchService.search("고등어", 0, 20, SearchSource.TYPED, null)).willReturn(new ProductSearchPageResponse(List.of(), 0, 20, 0, 0, false));
+        given(productSearchService.search("고등어", 0, 20, SearchSource.TYPED, null))
+                .willReturn(new ProductSearchPageResponse(List.of(), 0, 20, 0, 0, false));
 
         mockMvc.perform(get("/api/search/products").param("q", "고등어"))
                 .andExpect(status().isOk());
@@ -131,7 +134,7 @@ class ProductSearchControllerTest {
     @DisplayName("product-service 장애면 503을 응답한다")
     void respondsServiceUnavailableWhenProductServiceDown() throws Exception {
         given(productSearchService.search(anyString(), anyInt(), anyInt(), any(), any()))
-                .willThrow(new ProductServiceUnavailableException());
+                .willThrow(new ProductServiceFailureException());
 
         mockMvc.perform(get("/api/search/products").param("q", "고등어"))
                 .andExpect(status().isServiceUnavailable())
@@ -142,7 +145,8 @@ class ProductSearchControllerTest {
     @DisplayName("서킷이 열려 호출이 차단되면 장애와 같은 503을 응답한다")
     void respondsServiceUnavailableWhenCircuitOpen() throws Exception {
         given(productSearchService.search(anyString(), anyInt(), anyInt(), any(), any()))
-                .willThrow(CallNotPermittedException.createCallNotPermittedException(CircuitBreaker.ofDefaults("productService")));
+                .willThrow(CallNotPermittedException.createCallNotPermittedException(
+                        CircuitBreaker.ofDefaults("productService")));
 
         mockMvc.perform(get("/api/search/products").param("q", "고등어"))
                 .andExpect(status().isServiceUnavailable())

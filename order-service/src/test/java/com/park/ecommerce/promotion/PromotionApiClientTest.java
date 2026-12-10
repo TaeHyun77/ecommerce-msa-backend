@@ -5,7 +5,7 @@ import com.park.ecommerce.client.promotion.dto.CouponReservationRequest;
 import com.park.ecommerce.config.RestClientConfig;
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
-import com.park.ecommerce.exception.PromotionServiceUnavailableException;
+import com.park.ecommerce.client.promotion.PromotionServiceFailureException;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -147,9 +147,9 @@ class PromotionApiClientTest {
         responseStatus = 500;
 
         assertThatThrownBy(() -> promotionApiClient.reserveCoupon(REQUEST))
-                .isInstanceOf(PromotionServiceUnavailableException.class);
+                .isInstanceOf(PromotionServiceFailureException.class);
         assertThatThrownBy(() -> promotionApiClient.confirmCoupon("ORDER-0001"))
-                .isInstanceOf(PromotionServiceUnavailableException.class);
+                .isInstanceOf(PromotionServiceFailureException.class);
     }
 
     @Test
@@ -158,6 +158,6 @@ class PromotionApiClientTest {
         server.stop(0);
 
         assertThatThrownBy(() -> promotionApiClient.reserveCoupon(REQUEST))
-                .isInstanceOf(PromotionServiceUnavailableException.class);
+                .isInstanceOf(PromotionServiceFailureException.class);
     }
 }

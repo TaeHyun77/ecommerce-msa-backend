@@ -60,12 +60,12 @@ public class TossPaymentsClient {
         } catch (RestClientResponseException e) {
             TossErrorResponse error = e.getResponseBodyAs(TossErrorResponse.class);
             if (error == null) {
-                throw new TossPaymentsException(null, "토스페이먼츠 오류 응답 status=" + e.getStatusCode().value());
+                throw new TossPaymentsException(null, "토스페이먼츠 오류 응답 status=" + e.getStatusCode().value(), e);
             }
-            throw new TossPaymentsException(error.code(), error.message());
+            throw new TossPaymentsException(error.code(), error.message(), e);
         } catch (ResourceAccessException e) {
             // 타임아웃, 연결 실패 - 요청이 토스에 도달해 처리됐는지 알 수 없다
-            throw TossPaymentsException.noResponse("토스페이먼츠 호출 실패: " + e.getMessage());
+            throw TossPaymentsException.noResponse("토스페이먼츠 호출 실패: " + e.getMessage(), e);
         }
     }
 }

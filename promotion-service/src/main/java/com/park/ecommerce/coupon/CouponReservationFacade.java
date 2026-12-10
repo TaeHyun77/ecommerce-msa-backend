@@ -2,8 +2,8 @@ package com.park.ecommerce.coupon;
 
 import com.park.ecommerce.coupon.dto.CouponReserveRequest;
 import com.park.ecommerce.coupon.dto.CouponReserveResponse;
-import com.park.ecommerce.exception.coupon.CouponErrorCode;
-import com.park.ecommerce.exception.coupon.CouponException;
+import com.park.ecommerce.exception.CouponErrorCode;
+import com.park.ecommerce.exception.CouponException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +17,9 @@ public class CouponReservationFacade {
         try {
             return couponService.reserve(request);
         } catch (CouponException e) {
-            if (e.getErrorCode() != CouponErrorCode.COUPON_NOT_AVAILABLE) throw e;
+            if (e.getErrorCode() != CouponErrorCode.COUPON_NOT_AVAILABLE) {
+                throw e;
+            }
             // 같은 주문이 먼저 선점했으면 이번 시도에서 같은 할인액으로 응답하고, 다른 주문이 쓰고 있으면 그대로 거절됨
             return couponService.reserve(request);
         }

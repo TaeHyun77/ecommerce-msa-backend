@@ -1,8 +1,8 @@
 package com.park.ecommerce.member;
 
 import com.park.ecommerce.auth.RefreshTokenRepository;
-import com.park.ecommerce.exception.AuthErrorCode;
-import com.park.ecommerce.exception.AuthException;
+import com.park.ecommerce.exception.MemberErrorCode;
+import com.park.ecommerce.exception.MemberException;
 import com.park.ecommerce.member.domain.Member;
 import com.park.ecommerce.member.domain.Provider;
 import com.park.ecommerce.member.dto.MemberResponse;
@@ -54,9 +54,9 @@ class MemberServiceTest {
         given(memberRepository.findById(1L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> memberService.getMyInfo(1L))
-                .isInstanceOf(AuthException.class)
-                .extracting(e -> ((AuthException) e).getErrorCode())
-                .isEqualTo(AuthErrorCode.MEMBER_NOT_FOUND);
+                .isInstanceOf(MemberException.class)
+                .extracting(e -> ((MemberException) e).getErrorCode())
+                .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND);
     }
 
     @Test
@@ -81,9 +81,9 @@ class MemberServiceTest {
         given(memberRepository.findById(1L)).willReturn(Optional.of(member));
 
         assertThatThrownBy(() -> memberService.withdraw(1L))
-                .isInstanceOf(AuthException.class)
-                .extracting(e -> ((AuthException) e).getErrorCode())
-                .isEqualTo(AuthErrorCode.ALREADY_WITHDRAWN_MEMBER);
+                .isInstanceOf(MemberException.class)
+                .extracting(e -> ((MemberException) e).getErrorCode())
+                .isEqualTo(MemberErrorCode.ALREADY_WITHDRAWN_MEMBER);
     }
 
     private static Member member() {

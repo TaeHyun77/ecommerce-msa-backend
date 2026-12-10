@@ -1,11 +1,15 @@
 package com.park.ecommerce.coupon;
 
-import com.park.ecommerce.coupon.domain.*;
+import com.park.ecommerce.coupon.domain.Coupon;
+import com.park.ecommerce.coupon.domain.CouponRepository;
+import com.park.ecommerce.coupon.domain.MemberCoupon;
+import com.park.ecommerce.coupon.domain.MemberCouponRepository;
+import com.park.ecommerce.coupon.domain.MemberCouponStatus;
 import com.park.ecommerce.coupon.dto.CouponReserveRequest;
 import com.park.ecommerce.coupon.dto.CouponReserveResponse;
 import com.park.ecommerce.coupon.dto.MemberCouponResponse;
-import com.park.ecommerce.exception.coupon.CouponErrorCode;
-import com.park.ecommerce.exception.coupon.CouponException;
+import com.park.ecommerce.exception.CouponErrorCode;
+import com.park.ecommerce.exception.CouponException;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -66,7 +70,8 @@ public class CouponService {
     // 같은 주문번호의 동시 요청에 진 쪽은 COUPON_NOT_AVAILABLE로 끝나고, CouponReservationFacade가 새 트랜잭션으로 다시 확인함
     @Transactional
     public CouponReserveResponse reserve(CouponReserveRequest request) {
-        MemberCoupon memberCoupon = memberCouponRepository.findWithCouponByIdAndMemberId(request.memberCouponId(), request.memberId())
+        MemberCoupon memberCoupon =
+                memberCouponRepository.findWithCouponByIdAndMemberId(request.memberCouponId(), request.memberId())
                 .orElseThrow(() -> new CouponException(CouponErrorCode.MEMBER_COUPON_NOT_FOUND));
 
         Coupon coupon = memberCoupon.getCoupon();
@@ -78,7 +83,8 @@ public class CouponService {
         if (!coupon.isInUsePeriod(LocalDateTime.now())) { // 사용 기간 유효성 확인
             throw new CouponException(CouponErrorCode.NOT_IN_USE_PERIOD);
         }
-        if (memberCouponRepository.reserve(memberCoupon.getId(), request.orderNo(), request.expiresAt()) == 0) { // 선점 요청 (조건부 update)
+        // 선점 요청 (조건부 update)
+        if (memberCouponRepository.reserve(memberCoupon.getId(), request.orderNo(), request.expiresAt()) == 0) {
             throw new CouponException(CouponErrorCode.COUPON_NOT_AVAILABLE);
         }
 
@@ -118,12 +124,19 @@ public class CouponService {
 
     // 유니크 제약 외의 위반(NOT NULL 등)까지 발급 실패로 숨기지 않도록 제약 이름으로 구분
     private static RuntimeException toCouponException(DataIntegrityViolationException e) {
-        String constraintName = e.getCause() instanceof ConstraintViolationException violation ? violation.getConstraintName() : null;
-        if (constraintName == null) return e;
+        String constraintName =
+                e.getCause() instanceof ConstraintViolationException violation ? violation.getConstraintName() : null;
+        if (constraintName == null) {
+            return e;
+        }
         // 같은 회원의 동시 요청
-        if (constraintName.contains(MemberCoupon.UK_COUPON_MEMBER)) return new CouponException(CouponErrorCode.ALREADY_ISSUED);
+        if (constraintName.contains(MemberCoupon.UK_COUPON_MEMBER)) {
+            return new CouponException(CouponErrorCode.ALREADY_ISSUED, e);
+        }
         // 이미 쓰인 번호 - Redis가 상태를 잃었거나 오래된 값으로 돌아온 경우
-        if (constraintName.contains(MemberCoupon.UK_COUPON_SLOT)) return new CouponException(CouponErrorCode.COUPON_ISSUE_UNAVAILABLE);
+        if (constraintName.contains(MemberCoupon.UK_COUPON_SLOT)) {
+            return new CouponException(CouponErrorCode.COUPON_ISSUE_UNAVAILABLE, e);
+        }
         return e;
     }
 }

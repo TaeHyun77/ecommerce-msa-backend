@@ -1,8 +1,8 @@
 package com.park.ecommerce.category;
 
 import com.park.ecommerce.category.dto.CategoryResponse;
-import com.park.ecommerce.exception.category.CategoryErrorCode;
-import com.park.ecommerce.exception.category.CategoryException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,7 +51,8 @@ class CategoryAdminControllerTest {
     @Test
     @DisplayName("카테고리명이 없으면 400과 검증 메시지를 응답한다")
     void respondsBadRequestWhenNameMissing() throws Exception {
-        mockMvc.perform(post("/api/admin/categories").contentType(MediaType.APPLICATION_JSON).content("{\"parentId\": 1}"))
+        mockMvc.perform(post("/api/admin/categories").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"parentId\": 1}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
                 .andExpect(jsonPath("$.message").value("카테고리명은 필수입니다."));
@@ -60,7 +61,8 @@ class CategoryAdminControllerTest {
     @Test
     @DisplayName("하위 카테고리 아래에 등록하면 400을 응답한다")
     void respondsBadRequestWhenThirdLevel() throws Exception {
-        given(categoryService.register(any())).willThrow(new CategoryException(CategoryErrorCode.INVALID_PARENT_CATEGORY));
+        given(categoryService.register(any()))
+                .willThrow(new ProductException(ProductErrorCode.INVALID_PARENT_CATEGORY));
 
         mockMvc.perform(post("/api/admin/categories").contentType(MediaType.APPLICATION_JSON).content(VALID_REQUEST))
                 .andExpect(status().isBadRequest())

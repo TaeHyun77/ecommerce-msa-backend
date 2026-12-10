@@ -1,7 +1,7 @@
 package com.park.ecommerce.inbound;
 
-import com.park.ecommerce.exception.inbound.InboundErrorCode;
-import com.park.ecommerce.exception.inbound.InboundException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.inbound.dto.InboundRequest;
 import com.park.ecommerce.inbound.dto.InboundResponse;
 import com.park.ecommerce.product.ProductService;
@@ -31,7 +31,7 @@ public class InboundService {
     @Transactional
     public InboundResponse receive(InboundRequest request) {
         if (request.hasDuplicateProduct()) { // 입고 예정서에 중복된 상품 있는지 검수
-            throw new InboundException(InboundErrorCode.DUPLICATE_LINE_PRODUCT);
+            throw new ProductException(ProductErrorCode.DUPLICATE_LINE_PRODUCT);
         }
 
         // 같은 예정서가 동시에 다시 들어와도 한 요청만 재고를 반영하도록 행을 잠금
@@ -40,7 +40,9 @@ public class InboundService {
         // 공급사의 재전송 - 처음 받은 내용을 기준으로 아직 반영하지 못한 품목만 다시 처리
         if (existing.isPresent()) {
             Inbound inbound = existing.get();
-            if (!inbound.isCompleted()) reflect(inbound);
+            if (!inbound.isCompleted()) {
+                reflect(inbound);
+            }
 
             return InboundResponse.from(inbound);
         }

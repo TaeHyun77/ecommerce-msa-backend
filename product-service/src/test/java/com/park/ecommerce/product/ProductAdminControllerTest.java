@@ -1,8 +1,8 @@
 package com.park.ecommerce.product;
 
-import com.park.ecommerce.exception.ErrorDetail;
-import com.park.ecommerce.exception.product.ProductErrorCode;
-import com.park.ecommerce.exception.product.ProductException;
+import com.park.ecommerce.common.exception.ErrorDetail;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.product.dto.ProductBulkCreateResponse;
 import com.park.ecommerce.product.dto.ProductResponse;
 import com.park.ecommerce.product.status.ProductStatus;
@@ -150,7 +150,8 @@ class ProductAdminControllerTest {
     @Test
     @DisplayName("수정할 상품이 없으면 404를 응답한다")
     void respondsNotFoundWhenUpdatingUnknownProduct() throws Exception {
-        given(productService.update(eq(99L), any())).willThrow(new ProductException(ProductErrorCode.PRODUCT_NOT_FOUND));
+        given(productService.update(eq(99L), any()))
+                .willThrow(new ProductException(ProductErrorCode.PRODUCT_NOT_FOUND));
 
         mockMvc.perform(put("/api/admin/products/99").contentType(MediaType.APPLICATION_JSON).content(UPDATE_REQUEST))
                 .andExpect(status().isNotFound())
@@ -162,7 +163,8 @@ class ProductAdminControllerTest {
     void respondsCreatedForBulk() throws Exception {
         given(productBulkRegistrationService.registerAll(any())).willReturn(new ProductBulkCreateResponse(3_000));
 
-        mockMvc.perform(post("/api/admin/products/bulk").contentType(MediaType.APPLICATION_JSON).content(bulkRequest(3_000)))
+        mockMvc.perform(post("/api/admin/products/bulk").contentType(MediaType.APPLICATION_JSON)
+                .content(bulkRequest(3_000)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.registeredCount").value(3_000));
     }
@@ -182,7 +184,8 @@ class ProductAdminControllerTest {
         mockMvc.perform(post("/api/admin/products/bulk").contentType(MediaType.APPLICATION_JSON).content(request))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
-                .andExpect(jsonPath("$.errors[*].field").value(containsInAnyOrder("products[0].name", "products[1].price")));
+                .andExpect(jsonPath("$.errors[*].field")
+                        .value(containsInAnyOrder("products[0].name", "products[1].price")));
     }
 
     @Test
@@ -193,7 +196,8 @@ class ProductAdminControllerTest {
                 List.of(new ErrorDetail("products[0].categoryName", "카테고리를 찾을 수 없습니다."))
         ));
 
-        mockMvc.perform(post("/api/admin/products/bulk").contentType(MediaType.APPLICATION_JSON).content(bulkRequest(1)))
+        mockMvc.perform(post("/api/admin/products/bulk").contentType(MediaType.APPLICATION_JSON)
+                .content(bulkRequest(1)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
                 .andExpect(jsonPath("$.message").value("입력값이 올바르지 않습니다."))

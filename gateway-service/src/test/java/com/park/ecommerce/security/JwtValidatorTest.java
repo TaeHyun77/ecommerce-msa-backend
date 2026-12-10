@@ -21,7 +21,7 @@ class JwtValidatorTest {
     void validatesTokenSignedWithSameSecret() {
         String token = tokenWithRole("USER");
 
-        assertThat(jwtValidator.isValid(token)).isTrue();
+        assertThat(jwtValidator.validate(token)).isEqualTo(JwtValidator.TokenStatus.VALID);
         assertThat(jwtValidator.getMemberId(token)).isEqualTo(1L);
         assertThat(jwtValidator.getRole(token)).isEqualTo("USER");
     }
@@ -31,7 +31,8 @@ class JwtValidatorTest {
     void rejectsTokenSignedWithDifferentSecret() {
         JwtValidator otherValidator = new JwtValidator("different-jwt-secret-key-should-also-be-long-enough");
 
-        assertThat(otherValidator.isValid(tokenWithRole("USER"))).isFalse();
+        assertThat(otherValidator.validate(tokenWithRole("USER")))
+                .isEqualTo(JwtValidator.TokenStatus.INVALID_SIGNATURE);
     }
 
     @Test
@@ -47,7 +48,13 @@ class JwtValidatorTest {
                 .signWith(key)
                 .compact();
 
-        assertThat(jwtValidator.isValid(expiredToken)).isFalse();
+        assertThat(jwtValidator.validate(expiredToken)).isEqualTo(JwtValidator.TokenStatus.EXPIRED);
+    }
+
+    @Test
+    @DisplayName("구조가 깨진 토큰은 형식 오류로 구분한다")
+    void classifiesMalformedToken() {
+        assertThat(jwtValidator.validate("not-a-jwt")).isEqualTo(JwtValidator.TokenStatus.MALFORMED);
     }
 
     private String tokenWithRole(String role) {

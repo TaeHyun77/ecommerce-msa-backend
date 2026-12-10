@@ -9,16 +9,20 @@ public class TossPaymentsException extends RuntimeException {
     private final boolean noResponse; // 타임아웃, 연결 실패로 응답 자체를 받지 못한 경우
 
     public TossPaymentsException(String code, String message) {
-        this(code, message, false);
+        this(code, message, false, null);
     }
 
-    private TossPaymentsException(String code, String message, boolean noResponse) {
-        super(message);
+    public TossPaymentsException(String code, String message, Throwable cause) {
+        this(code, message, false, cause);
+    }
+
+    private TossPaymentsException(String code, String message, boolean noResponse, Throwable cause) {
+        super(message, cause);
         this.code = code;
         this.noResponse = noResponse;
     }
 
-    public static TossPaymentsException noResponse(String message) {
-        return new TossPaymentsException(null, message, true);
+    public static TossPaymentsException noResponse(String message, Throwable cause) {
+        return new TossPaymentsException(null, message, true, cause);
     }
 }

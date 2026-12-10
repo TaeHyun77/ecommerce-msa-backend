@@ -3,7 +3,7 @@ package com.park.ecommerce.cart;
 import com.park.ecommerce.cart.dto.CartItemResponse;
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
-import com.park.ecommerce.exception.ProductServiceUnavailableException;
+import com.park.ecommerce.client.product.ProductServiceFailureException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.junit.jupiter.api.DisplayName;
@@ -141,7 +141,7 @@ class CartControllerTest {
     @Test
     @DisplayName("상품 서비스 장애면 503을 응답한다")
     void respondsServiceUnavailable() throws Exception {
-        given(cartService.getCart(1L)).willThrow(new ProductServiceUnavailableException());
+        given(cartService.getCart(1L)).willThrow(new ProductServiceFailureException());
 
         mockMvc.perform(get("/api/carts").header(MEMBER_ID_HEADER, 1L))
                 .andExpect(status().isServiceUnavailable())

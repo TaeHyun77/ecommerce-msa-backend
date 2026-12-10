@@ -1,0 +1,68 @@
+apiVersion: 1
+
+# 알림 기준 - ERROR는 한 건이라도 고쳐야 할 일이라 바로 알리고, WARN은 개별 건이 아니라 급증할 때만 알림
+groups:
+  - orgId: 1
+    name: error-logs
+    folder: ecommerce
+    interval: 1m
+    rules:
+      - uid: error-log-occurred
+        title: ERROR 로그 발생
+        condition: C
+        data:
+          - refId: A
+            queryType: instant
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              # errorCode가 없는 ERROR(서킷 열림, 결과 불명 처리 중 버그 등)는 errorCode가 빈 값으로 묶임
+              expr: sum by (service, errorCode) (count_over_time({level="ERROR"} | json errorCode="errorCode" [5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: error
+        annotations:
+          summary: '최근 5분 ERROR {{ $values.A }}건'
+          description: 'Grafana Explore에서 {service="{{ $labels.service }}", level="ERROR"} | json 으로 requestId를 찾아 같은 요청의 로그를 확인'
+
+      - uid: warn-log-spike
+        title: WARN 로그 급증
+        condition: C
+        data:
+          - refId: A
+            queryType: instant
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: loki
+            model:
+              refId: A
+              queryType: instant
+              expr: sum by (service) (count_over_time({level="WARN"}[5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                # 시작 기준값 - 실제 트래픽을 보고 조정
+                - evaluator: { type: gt, params: [20] }
+        noDataState: OK
+        execErrState: Error
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: '최근 5분 WARN {{ $values.A }}건 (기준 20건)'
+          description: 'Grafana Explore에서 sum by (errorCode) (count_over_time({service="{{ $labels.service }}", level="WARN"} | json errorCode="errorCode" [5m])) 로 어떤 코드가 늘었는지 확인'

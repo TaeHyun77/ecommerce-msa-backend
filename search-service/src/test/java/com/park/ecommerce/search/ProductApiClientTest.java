@@ -2,7 +2,7 @@ package com.park.ecommerce.search;
 
 import com.park.ecommerce.client.product.ProductApiClient;
 import com.park.ecommerce.config.RestClientConfig;
-import com.park.ecommerce.exception.ProductServiceUnavailableException;
+import com.park.ecommerce.exception.ProductServiceFailureException;
 import com.park.ecommerce.exception.SearchErrorCode;
 import com.park.ecommerce.exception.SearchException;
 import com.park.ecommerce.search.dto.ProductSummaryResponse;
@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.logging.LogLevel;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
@@ -34,7 +35,8 @@ class ProductApiClientTest {
     void setUp() throws IOException {
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/", exchange -> {
-            receivedRequest = exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath() + "?" + exchange.getRequestURI().getRawQuery();
+            receivedRequest = exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath() + "?"
+                    + exchange.getRequestURI().getRawQuery();
 
             byte[] body = responseBody.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
@@ -79,19 +81,20 @@ class ProductApiClientTest {
         responseStatus = 500;
 
         assertThatThrownBy(() -> productApiClient.findProducts(List.of(1L)))
-                .isInstanceOf(ProductServiceUnavailableException.class);
+                .isInstanceOf(ProductServiceFailureException.class);
     }
 
     @Test
-    @DisplayName("4xx는 호출 계약 오류라 서킷 브레이커가 집계하지 않도록 장애 예외가 아닌 검색 예외로 바꾼다")
-    void convertsClientErrorToSearchException() {
+    @DisplayName("4xx는 이쪽 호출 코드의 버그라 서킷이 집계하지 않는 INTERNAL_ERROR(500, ERROR)로 바꾼다")
+    void convertsClientErrorToInternalError() {
         responseStatus = 400;
 
         assertThatThrownBy(() -> productApiClient.findProducts(List.of(1L)))
-                .isInstanceOf(SearchException.class)
-                .isNotInstanceOf(ProductServiceUnavailableException.class)
-                .extracting("errorCode")
-                .isEqualTo(SearchErrorCode.PRODUCT_SERVICE_UNAVAILABLE);
+                .isInstanceOfSatisfying(SearchException.class, e -> {
+                    assertThat(e).isNotInstanceOf(ProductServiceFailureException.class);
+                    assertThat(e.getErrorCode()).isEqualTo(SearchErrorCode.INTERNAL_ERROR);
+                    assertThat(e.getLogLevel()).isEqualTo(LogLevel.ERROR);
+                });
     }
 
     @Test
@@ -100,6 +103,6 @@ class ProductApiClientTest {
         server.stop(0);
 
         assertThatThrownBy(() -> productApiClient.findProducts(List.of(1L)))
-                .isInstanceOf(ProductServiceUnavailableException.class);
+                .isInstanceOf(ProductServiceFailureException.class);
     }
 }

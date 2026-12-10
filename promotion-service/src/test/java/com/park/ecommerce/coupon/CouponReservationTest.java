@@ -7,8 +7,8 @@ import com.park.ecommerce.coupon.domain.MemberCoupon;
 import com.park.ecommerce.coupon.domain.MemberCouponRepository;
 import com.park.ecommerce.coupon.domain.MemberCouponStatus;
 import com.park.ecommerce.coupon.dto.CouponReserveRequest;
-import com.park.ecommerce.exception.coupon.CouponErrorCode;
-import com.park.ecommerce.exception.coupon.CouponException;
+import com.park.ecommerce.exception.CouponErrorCode;
+import com.park.ecommerce.exception.CouponException;
 import com.park.ecommerce.promotion.DiscountType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -48,7 +48,8 @@ class CouponReservationTest {
 
     @Container
     @ServiceConnection(name = "redis")
-    static GenericContainer<?> redis = new GenericContainer<>(DockerImageName.parse("redis:7.2")).withExposedPorts(6379);
+    static GenericContainer<?> redis =
+            new GenericContainer<>(DockerImageName.parse("redis:7.2")).withExposedPorts(6379);
 
     @Autowired
     private CouponService couponService;
@@ -95,7 +96,8 @@ class CouponReservationTest {
     void reserve_otherMember() {
         MemberCoupon memberCoupon = issue(saveCoupon(DiscountType.AMOUNT, 1_000, LocalDateTime.now().minusDays(1)), 1L);
 
-        assertErrorCode(() -> couponService.reserve(request(memberCoupon, 2L, newOrderNo())), CouponErrorCode.MEMBER_COUPON_NOT_FOUND);
+        assertErrorCode(() -> couponService.reserve(request(memberCoupon, 2L, newOrderNo())),
+                CouponErrorCode.MEMBER_COUPON_NOT_FOUND);
     }
 
     @Test
@@ -103,7 +105,8 @@ class CouponReservationTest {
     void reserve_notInUsePeriod() {
         MemberCoupon memberCoupon = issue(saveCoupon(DiscountType.AMOUNT, 1_000, LocalDateTime.now().plusDays(1)), 1L);
 
-        assertErrorCode(() -> couponService.reserve(request(memberCoupon, 1L, newOrderNo())), CouponErrorCode.NOT_IN_USE_PERIOD);
+        assertErrorCode(() -> couponService.reserve(request(memberCoupon, 1L, newOrderNo())),
+                CouponErrorCode.NOT_IN_USE_PERIOD);
     }
 
     @Test
@@ -112,7 +115,8 @@ class CouponReservationTest {
         MemberCoupon memberCoupon = issue(saveCoupon(DiscountType.AMOUNT, 1_000, LocalDateTime.now().minusDays(1)), 1L);
         couponService.reserve(request(memberCoupon, 1L, newOrderNo()));
 
-        assertErrorCode(() -> couponService.reserve(request(memberCoupon, 1L, newOrderNo())), CouponErrorCode.COUPON_NOT_AVAILABLE);
+        assertErrorCode(() -> couponService.reserve(request(memberCoupon, 1L, newOrderNo())),
+                CouponErrorCode.COUPON_NOT_AVAILABLE);
     }
 
     @Test
@@ -134,7 +138,8 @@ class CouponReservationTest {
     @DisplayName("같은 주문번호의 선점이 동시에 들어와도 모두 같은 할인액으로 성공한다 - 원래 요청과 재시도가 겹친 경우")
     void reserve_concurrentSameOrderNo() throws Exception {
         for (int i = 0; i < 20; i++) {
-            MemberCoupon memberCoupon = issue(saveCoupon(DiscountType.AMOUNT, 1_000, LocalDateTime.now().minusDays(1)), 1L);
+            MemberCoupon memberCoupon =
+                    issue(saveCoupon(DiscountType.AMOUNT, 1_000, LocalDateTime.now().minusDays(1)), 1L);
             String orderNo = newOrderNo();
             CountDownLatch start = new CountDownLatch(1);
 
@@ -157,7 +162,8 @@ class CouponReservationTest {
             } finally {
                 executor.shutdown();
             }
-            assertThat(memberCouponRepository.findById(memberCoupon.getId()).orElseThrow().getOrderNo()).isEqualTo(orderNo);
+            assertThat(memberCouponRepository.findById(memberCoupon.getId()).orElseThrow().getOrderNo())
+                    .isEqualTo(orderNo);
         }
     }
 
@@ -179,7 +185,9 @@ class CouponReservationTest {
                             couponReservationFacade.reserve(request(memberCoupon, 1L, newOrderNo()));
                             succeeded.incrementAndGet();
                         } catch (CouponException e) {
-                            if (e.getErrorCode() == CouponErrorCode.COUPON_NOT_AVAILABLE) rejected.incrementAndGet();
+                            if (e.getErrorCode() == CouponErrorCode.COUPON_NOT_AVAILABLE) {
+                                rejected.incrementAndGet();
+                            }
                         } catch (InterruptedException e) {
                             Thread.currentThread().interrupt();
                         }
@@ -241,15 +249,21 @@ class CouponReservationTest {
     @Test
     @DisplayName("기한이 지난 선점만 해제하고, 확정된 쿠폰은 기한이 지나도 그대로 둔다")
     void expireReservations() {
-        MemberCoupon expired = saveReserved(1L, newOrderNo(), MemberCouponStatus.RESERVED, LocalDateTime.now().minusSeconds(1));
-        MemberCoupon notYet = saveReserved(1L, newOrderNo(), MemberCouponStatus.RESERVED, LocalDateTime.now().plusMinutes(10));
-        MemberCoupon confirmed = saveReserved(1L, newOrderNo(), MemberCouponStatus.USED, LocalDateTime.now().minusSeconds(1));
+        MemberCoupon expired =
+                saveReserved(1L, newOrderNo(), MemberCouponStatus.RESERVED, LocalDateTime.now().minusSeconds(1));
+        MemberCoupon notYet =
+                saveReserved(1L, newOrderNo(), MemberCouponStatus.RESERVED, LocalDateTime.now().plusMinutes(10));
+        final MemberCoupon confirmed =
+                saveReserved(1L, newOrderNo(), MemberCouponStatus.USED, LocalDateTime.now().minusSeconds(1));
 
         expiryScheduler.releaseExpiredReservations();
 
-        assertThat(memberCouponRepository.findById(expired.getId()).orElseThrow().getStatus()).isEqualTo(MemberCouponStatus.ISSUED);
-        assertThat(memberCouponRepository.findById(notYet.getId()).orElseThrow().getStatus()).isEqualTo(MemberCouponStatus.RESERVED);
-        assertThat(memberCouponRepository.findById(confirmed.getId()).orElseThrow().getStatus()).isEqualTo(MemberCouponStatus.USED);
+        assertThat(memberCouponRepository.findById(expired.getId()).orElseThrow().getStatus())
+                .isEqualTo(MemberCouponStatus.ISSUED);
+        assertThat(memberCouponRepository.findById(notYet.getId()).orElseThrow().getStatus())
+                .isEqualTo(MemberCouponStatus.RESERVED);
+        assertThat(memberCouponRepository.findById(confirmed.getId()).orElseThrow().getStatus())
+                .isEqualTo(MemberCouponStatus.USED);
     }
 
     private Coupon saveCoupon(DiscountType discountType, int discountValue, LocalDateTime useStartAt) {
@@ -270,7 +284,8 @@ class CouponReservationTest {
     }
 
     // 지난 기한의 선점은 API로 만들 수 없어(@Future) 저장 전에 직접 지정
-    private MemberCoupon saveReserved(Long memberId, String orderNo, MemberCouponStatus status, LocalDateTime reservedUntil) {
+    private MemberCoupon saveReserved(Long memberId, String orderNo, MemberCouponStatus status,
+            LocalDateTime reservedUntil) {
         MemberCoupon memberCoupon = MemberCoupon.builder()
                 .coupon(saveCoupon(DiscountType.AMOUNT, 1_000, LocalDateTime.now().minusDays(1)))
                 .memberId(memberId)
@@ -282,7 +297,8 @@ class CouponReservationTest {
     }
 
     private static CouponReserveRequest request(MemberCoupon memberCoupon, Long memberId, String orderNo) {
-        return new CouponReserveRequest(memberCoupon.getId(), memberId, orderNo, ORDER_AMOUNT, LocalDateTime.now().plusMinutes(10));
+        return new CouponReserveRequest(memberCoupon.getId(), memberId, orderNo, ORDER_AMOUNT,
+                LocalDateTime.now().plusMinutes(10));
     }
 
     private static String newOrderNo() {

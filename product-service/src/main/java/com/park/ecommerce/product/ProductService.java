@@ -2,8 +2,8 @@ package com.park.ecommerce.product;
 
 import com.park.ecommerce.category.Category;
 import com.park.ecommerce.category.CategoryService;
-import com.park.ecommerce.exception.product.ProductErrorCode;
-import com.park.ecommerce.exception.product.ProductException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.outbox.OutboxEvent;
 import com.park.ecommerce.outbox.OutboxEventRepository;
 import com.park.ecommerce.product.dto.ProductCreateRequest;
@@ -71,7 +71,9 @@ public class ProductService {
     @Transactional
     public void receiveStock(Long productId, int quantity) {
         increaseStock(productId, quantity); // 재고 증가
-        if (productRepository.startSaleIfReady(productId) == 0) return;
+        if (productRepository.startSaleIfReady(productId) == 0) {
+            return;
+        }
 
         // 입고 트랜잭션은 이 전에 Product를 로드하지 않아, 영속성 컨텍스트가 아닌 DB에서 판매 시작이 반영된 값을 읽는다
         Product product = productRepository.findById(productId).orElseThrow();
@@ -83,7 +85,9 @@ public class ProductService {
     public void increaseStock(Long productId, int quantity) {
         int updated = productRepository.increaseStock(productId, quantity);
         // 입고 예정과 재고 선점은 등록된 상품으로만 만들어지므로 갱신 0건은 데이터 불일치 - 호출한 트랜잭션 전체를 롤백
-        if (updated == 0) throw new IllegalStateException("존재하지 않는 상품입니다. productId=" + productId);
+        if (updated == 0) {
+            throw new IllegalStateException("존재하지 않는 상품입니다. productId=" + productId);
+        }
     }
 
     // 하나라도 차감하지 못하면 예외로 호출한 트랜잭션 전체를 롤백함, 상품 ID 오름차순으로 행을 잠가 데드락을 방지
@@ -133,7 +137,8 @@ public class ProductService {
     // 등록되지 않은 상품코드는 결과에서 빠진다 - 호출하는 쪽에서 누락 여부로 미등록을 판단
     public Map<String, Long> findProductIdsByCodes(Collection<String> productCodes) {
         return productRepository.findIdentitiesByProductCodeIn(productCodes).stream()
-                .collect(Collectors.toMap(ProductRepository.ProductIdentity::getProductCode, ProductRepository.ProductIdentity::getId));
+                .collect(Collectors.toMap(ProductRepository.ProductIdentity::getProductCode,
+                        ProductRepository.ProductIdentity::getId));
     }
 
     // 상품 변경과 같은 트랜잭션에 저장 - 롤백되면 이벤트도 함께 사라지고, 커밋되면 릴레이가 반드시 발행한다

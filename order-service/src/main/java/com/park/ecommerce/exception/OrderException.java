@@ -1,13 +1,22 @@
 package com.park.ecommerce.exception;
 
-import lombok.Getter;
+import com.park.ecommerce.common.exception.BusinessException;
 
-@Getter
-public class OrderException extends RuntimeException {
-    private final OrderErrorCode errorCode;
-
+public class OrderException extends BusinessException {
     public OrderException(OrderErrorCode errorCode) {
-        super(errorCode.getMessage());
-        this.errorCode = errorCode;
+        super(errorCode);
+    }
+
+    public OrderException(OrderErrorCode errorCode, Throwable cause) {
+        super(errorCode, cause);
+    }
+
+    public OrderException(OrderErrorCode errorCode, String detail, Throwable cause) {
+        super(errorCode, detail, cause);
+    }
+
+    @Override
+    public OrderErrorCode getErrorCode() {
+        return (OrderErrorCode) super.getErrorCode();
     }
 }

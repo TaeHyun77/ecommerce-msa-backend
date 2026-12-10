@@ -2,10 +2,8 @@ package com.park.ecommerce.product;
 
 import com.park.ecommerce.category.Category;
 import com.park.ecommerce.category.CategoryService;
-import com.park.ecommerce.exception.category.CategoryErrorCode;
-import com.park.ecommerce.exception.category.CategoryException;
-import com.park.ecommerce.exception.product.ProductErrorCode;
-import com.park.ecommerce.exception.product.ProductException;
+import com.park.ecommerce.exception.ProductErrorCode;
+import com.park.ecommerce.exception.ProductException;
 import com.park.ecommerce.outbox.OutboxEvent;
 import com.park.ecommerce.outbox.OutboxEventRepository;
 import com.park.ecommerce.product.dto.ProductCreateRequest;
@@ -94,12 +92,12 @@ class ProductServiceTest {
     @DisplayName("하위 카테고리가 아니면 예외가 발생하고 아무것도 저장하지 않는다")
     void rejectsNonSubCategory() {
         given(productRepository.existsByProductCode("SKU-0001")).willReturn(false);
-        given(categoryService.getSubCategory(1L)).willThrow(new CategoryException(CategoryErrorCode.NOT_SUB_CATEGORY));
+        given(categoryService.getSubCategory(1L)).willThrow(new ProductException(ProductErrorCode.NOT_SUB_CATEGORY));
 
         assertThatThrownBy(() -> productService.register(request("SKU-0001")))
-                .isInstanceOf(CategoryException.class)
+                .isInstanceOf(ProductException.class)
                 .extracting("errorCode")
-                .isEqualTo(CategoryErrorCode.NOT_SUB_CATEGORY);
+                .isEqualTo(ProductErrorCode.NOT_SUB_CATEGORY);
 
         verify(productRepository, never()).save(any());
         verify(outboxEventRepository, never()).save(any());
@@ -128,7 +126,8 @@ class ProductServiceTest {
     @Test
     @DisplayName("판매중지된 상품을 수정하면 판매중지 상태로 색인 문서를 갱신한다")
     void updatesSuspendedProduct() {
-        given(productRepository.findWithLockById(1L)).willReturn(Optional.of(productWithStatus(1L, ProductStatus.SUSPENDED)));
+        given(productRepository.findWithLockById(1L))
+                .willReturn(Optional.of(productWithStatus(1L, ProductStatus.SUSPENDED)));
         given(categoryService.getSubCategory(2L)).willReturn(subCategory(2L, 10L));
 
         productService.update(1L, updateRequest());
@@ -183,10 +182,10 @@ class ProductServiceTest {
     void rejectsNonSubCategoryOnUpdate() {
         Product product = productWithStatus(1L, ProductStatus.ON_SALE);
         given(productRepository.findWithLockById(1L)).willReturn(Optional.of(product));
-        given(categoryService.getSubCategory(2L)).willThrow(new CategoryException(CategoryErrorCode.NOT_SUB_CATEGORY));
+        given(categoryService.getSubCategory(2L)).willThrow(new ProductException(ProductErrorCode.NOT_SUB_CATEGORY));
 
         assertThatThrownBy(() -> productService.update(1L, updateRequest()))
-                .isInstanceOf(CategoryException.class);
+                .isInstanceOf(ProductException.class);
 
         assertThat(product.getName()).isEqualTo("유기농 우유 900ml");
         verify(outboxEventRepository, never()).save(any());

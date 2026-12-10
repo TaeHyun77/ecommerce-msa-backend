@@ -14,6 +14,7 @@ import com.park.ecommerce.toss.dto.TossPaymentResponse;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -42,8 +43,10 @@ import static org.mockito.Mockito.verify;
 class PaymentServiceTest {
     private static final String PAYMENT_KEY = "tgen_pay_0001";
     private static final int AMOUNT = 7_800;
-    private static final OffsetDateTime APPROVED_AT = OffsetDateTime.of(2026, 9, 22, 12, 0, 5, 0, ZoneOffset.ofHours(9));
-    private static final OffsetDateTime CANCELED_AT = OffsetDateTime.of(2026, 9, 22, 13, 30, 0, 0, ZoneOffset.ofHours(9));
+    private static final OffsetDateTime APPROVED_AT =
+            OffsetDateTime.of(2026, 9, 22, 12, 0, 5, 0, ZoneOffset.ofHours(9));
+    private static final OffsetDateTime CANCELED_AT =
+            OffsetDateTime.of(2026, 9, 22, 13, 30, 0, 0, ZoneOffset.ofHours(9));
 
     @Container
     @ServiceConnection
@@ -80,7 +83,8 @@ class PaymentServiceTest {
         // 한국 시각 14:38:18(+09:00)과 같은 순간 - Jackson은 OffsetDateTime을 읽을 때 기본으로 UTC로 바꾼다
         OffsetDateTime approvedAtInUtc = OffsetDateTime.of(2026, 9, 22, 5, 38, 18, 0, ZoneOffset.UTC);
         given(tossPaymentsClient.confirm(PAYMENT_KEY, orderNo, AMOUNT))
-                .willReturn(new TossPaymentResponse(PAYMENT_KEY, orderNo, "DONE", "간편결제", AMOUNT, approvedAtInUtc, null));
+                .willReturn(
+                        new TossPaymentResponse(PAYMENT_KEY, orderNo, "DONE", "간편결제", AMOUNT, approvedAtInUtc, null));
 
         paymentService.approve(request(orderNo));
 
@@ -137,7 +141,8 @@ class PaymentServiceTest {
     void leavesRequestedWithoutInquiryWhenNoResponse() {
         String orderNo = newOrderNo();
         given(tossPaymentsClient.confirm(PAYMENT_KEY, orderNo, AMOUNT))
-                .willThrow(TossPaymentsException.noResponse("토스페이먼츠 호출 실패: Read timed out"));
+                .willThrow(TossPaymentsException.noResponse(
+                        "토스페이먼츠 호출 실패: Read timed out", new ResourceAccessException("Read timed out")));
 
         assertResultUnknown(orderNo);
         verify(tossPaymentsClient, never()).find(anyString());
@@ -161,7 +166,8 @@ class PaymentServiceTest {
         given(tossPaymentsClient.confirm(PAYMENT_KEY, orderNo, AMOUNT))
                 .willThrow(new TossPaymentsException("FAILED_INTERNAL_SYSTEM_PROCESSING", "내부 시스템 처리 작업이 실패했습니다."));
         given(tossPaymentsClient.find(PAYMENT_KEY))
-                .willThrow(TossPaymentsException.noResponse("토스페이먼츠 호출 실패: Connection refused"));
+                .willThrow(TossPaymentsException.noResponse(
+                        "토스페이먼츠 호출 실패: Connection refused", new ResourceAccessException("Connection refused")));
 
         assertResultUnknown(orderNo);
     }
@@ -186,7 +192,8 @@ class PaymentServiceTest {
     void retriesRequestedPayment() {
         String orderNo = newOrderNo();
         given(tossPaymentsClient.confirm(PAYMENT_KEY, orderNo, AMOUNT))
-                .willThrow(TossPaymentsException.noResponse("토스페이먼츠 호출 실패: Read timed out"))
+                .willThrow(TossPaymentsException.noResponse(
+                        "토스페이먼츠 호출 실패: Read timed out", new ResourceAccessException("Read timed out")))
                 .willReturn(tossPayment(orderNo, "DONE"));
         assertResultUnknown(orderNo);
 
@@ -213,7 +220,8 @@ class PaymentServiceTest {
     void cancelsDonePayment() {
         String orderNo = newOrderNo();
         paymentRepository.save(completed(orderNo));
-        given(tossPaymentsClient.cancel(PAYMENT_KEY, "주문 취소", "cancel-" + orderNo)).willReturn(canceledTossPayment(orderNo));
+        given(tossPaymentsClient.cancel(PAYMENT_KEY, "주문 취소", "cancel-" + orderNo))
+                .willReturn(canceledTossPayment(orderNo));
 
         PaymentResponse response = paymentService.cancel(orderNo);
 
@@ -255,7 +263,8 @@ class PaymentServiceTest {
         String orderNo = newOrderNo();
         paymentRepository.save(completed(orderNo));
         given(tossPaymentsClient.cancel(PAYMENT_KEY, "주문 취소", "cancel-" + orderNo))
-                .willThrow(TossPaymentsException.noResponse("토스페이먼츠 호출 실패: Read timed out"))
+                .willThrow(TossPaymentsException.noResponse(
+                        "토스페이먼츠 호출 실패: Read timed out", new ResourceAccessException("Read timed out")))
                 .willReturn(canceledTossPayment(orderNo));
 
         assertCancelResultUnknown(orderNo);
@@ -296,7 +305,7 @@ class PaymentServiceTest {
         assertThatThrownBy(() -> paymentService.cancel(newOrderNo()))
                 .isInstanceOf(PaymentException.class)
                 .extracting("errorCode")
-                .isEqualTo(PaymentErrorCode.PAYMENT_NOT_FOUND);
+                .isEqualTo(PaymentErrorCode.CANCEL_PAYMENT_NOT_FOUND);
     }
 
     @Test

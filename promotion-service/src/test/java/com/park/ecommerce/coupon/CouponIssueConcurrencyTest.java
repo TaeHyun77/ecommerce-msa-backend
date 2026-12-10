@@ -4,8 +4,8 @@ import com.park.ecommerce.coupon.domain.Coupon;
 import com.park.ecommerce.coupon.domain.CouponRepository;
 import com.park.ecommerce.coupon.domain.CouponType;
 import com.park.ecommerce.coupon.domain.MemberCouponRepository;
-import com.park.ecommerce.exception.coupon.CouponErrorCode;
-import com.park.ecommerce.exception.coupon.CouponException;
+import com.park.ecommerce.exception.CouponErrorCode;
+import com.park.ecommerce.exception.CouponException;
 import com.park.ecommerce.promotion.DiscountType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -107,7 +107,7 @@ class CouponIssueConcurrencyTest {
     void rejectsMissingOrOutOfRangeSlot() {
         Long couponId = firstComeCoupon();
 
-        for (Integer slotNo : new Integer[]{null, 0, 501}) {
+        for (Integer slotNo : new Integer[] {null, 0, 501}) {
             assertThatThrownBy(() -> couponService.issue(couponId, 1L, slotNo))
                     .isInstanceOf(CouponException.class)
                     .extracting("errorCode")

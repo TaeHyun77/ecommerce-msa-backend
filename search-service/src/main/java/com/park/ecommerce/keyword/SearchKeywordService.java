@@ -41,7 +41,8 @@ public class SearchKeywordService {
                 searchKeywordCountRepository.increment(LocalDate.now(), keyword);
             }
         } catch (DataAccessException e) {
-            log.warn("[검색어 기록] 저장소 접근 실패로 건너뜀 keyword={}, 사유={}", keyword, e.getMessage());
+            // 검색어 원문은 개인정보가 섞일 수 있어 길이만 남김
+            log.warn("[검색어 기록] 저장소 접근 실패로 건너뜀 검색어 길이={}, 사유={}", keyword.length(), e.getMessage());
         }
     }
 
@@ -62,7 +63,8 @@ public class SearchKeywordService {
 
     // 띄어쓰기·기호만 다른 표기를 한 검색어로 묶고, 가장 많이 검색된 표기를 보여줌 - 횟수가 같으면 사전순으로 골라 회차마다 바뀌지 않게 함
     private List<SearchKeywordDocument> toDocuments(Map<String, Double> counts, long aggregatedAt) {
-        Comparator<Map.Entry<String, Double>> mostSearchedFirst = Map.Entry.<String, Double>comparingByValue().reversed()
+        Comparator<Map.Entry<String, Double>> mostSearchedFirst =
+                Map.Entry.<String, Double>comparingByValue().reversed()
                 .thenComparing(Map.Entry.<String, Double>comparingByKey());
 
         return counts.entrySet().stream()

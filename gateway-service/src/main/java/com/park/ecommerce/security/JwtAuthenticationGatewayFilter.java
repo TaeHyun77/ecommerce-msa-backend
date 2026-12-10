@@ -1,6 +1,9 @@
 package com.park.ecommerce.security;
 
+import com.park.ecommerce.gateway.RequestIdGatewayFilter;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.event.Level;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -18,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 // 라우팅 전에 인증을 검증해 백엔드까지 요청이 도달하지 않도록 차단
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationGatewayFilter implements GlobalFilter, Ordered {
@@ -60,8 +64,13 @@ public class JwtAuthenticationGatewayFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange.mutate().request(request).build());
         }
 
-        if (token == null || !jwtValidator.isValid(token)) {
-            return unauthorized(exchange);
+        if (token == null) {
+            return unauthorized(exchange, "토큰 없음", true);
+        }
+
+        JwtValidator.TokenStatus status = jwtValidator.validate(token);
+        if (status != JwtValidator.TokenStatus.VALID) {
+            return unauthorized(exchange, status.name(), status == JwtValidator.TokenStatus.EXPIRED);
         }
 
         ServerHttpRequest authorizedRequest = request.mutate()
@@ -89,7 +98,15 @@ public class JwtAuthenticationGatewayFilter implements GlobalFilter, Ordered {
         return null;
     }
 
-    private Mono<Void> unauthorized(ServerWebExchange exchange) {
+    // 토큰 값은 남기지 않고 사유만 기록 - 토큰 없음과 만료는 정상 흐름이라 INFO(Loki 제외), 서명·형식 오류는 급증 시 공격 신호라 WARN
+    // 게이트웨이는 리액티브라 MDC를 쓰지 않으므로 requestId를 로그 필드로 직접 붙임 - 하위 서비스 로그와 같은 필드로 조회되도록
+    private Mono<Void> unauthorized(ServerWebExchange exchange, String reason, boolean expected) {
+        ServerHttpRequest request = exchange.getRequest();
+        String requestId = request.getHeaders().getFirst(RequestIdGatewayFilter.REQUEST_ID_HEADER);
+        log.atLevel(expected ? Level.INFO : Level.WARN)
+                .addKeyValue("requestId", requestId)
+                .log("[인증 실패] {} {} 사유={}", request.getMethod(), request.getPath(), reason);
+
         ServerHttpResponse response = exchange.getResponse();
         response.setStatusCode(HttpStatus.UNAUTHORIZED);
         response.getHeaders().add(HttpHeaders.CONTENT_TYPE, "application/json;charset=UTF-8");
