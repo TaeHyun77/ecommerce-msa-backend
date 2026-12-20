@@ -26,16 +26,21 @@ Test : JUnit 5, Testcontainers<br><br>
 
 **결제 과정**
 
-<img width="1838" height="1296" alt="image" src="https://github.com/user-attachments/assets/ac92ddad-ec76-4f5f-95ae-3e35353450ce" />
+<img width="1838" height="1296" alt="image" src="https://github.com/user-attachments/assets/ac92ddad-ec76-4f5f-95ae-3e35353450ce" /><br><br>
 
 1. 상품 상세 페이지나 장바구니 페이지에서 주문 버튼을 누르면 주문 페이지로 이동합니다.
-2. 결제 버튼을 누르면, 프론트가 주문 생성 API를 호출하여 재고와 쿠폰을 선점한 뒤, 주문을 `PAYMENT_WAITING` 상태로 생성합니다. 
+   
+2. 결제 버튼을 누르면, 프론트가 주문 생성 API를 호출하여 재고와 쿠폰을 선점한 뒤, 주문을 `PAYMENT_WAITING` 상태로 생성합니다.
+
     - 선점에 실패하거나 오류가 발생한다면 주문은 생성되지 않습니다.
     - 주문이 생성되면 응답으로 받은 orderNo와 amount로 토스 결제창을 띄웁니다.
-3. 사용자가 결제창에서 인증을 진행합니다. 결제는 인증과 승인 두 단계로 이루어집니다.
+      
+4. 사용자가 결제창에서 인증을 진행합니다. 결제는 인증과 승인 두 단계로 이루어집니다.
     - 인증 성공 : 토스가 paymentKey를 발급하고 successUrl로 이동시키며, 프론트가 결제 승인 API를 호출합니다. 이 paymentKey 건은 토스 정책에 따라 인증 후 10분 안에 승인하지 않으면 만료됩니다.
     - 인증 실패 또는 결체창 닫기 : failUrl로 이동하며, 이후 스케줄러에 의해 `FAILED` 상태로 변경됩니다.
-4. 결제 승인 API가 호출되면, 아래 순서대로 처리됩니다.
+      
+5. 결제 승인 API가 호출되면, 아래 순서대로 처리됩니다.
+   
     1. `PAYMENT_WAITING`이면서 결제 기한 안인 주문만 `APPROVING`으로 바꾸고 바로 커밋합니다. 
         
         바꾸지 못한 경우, 기한이 지났으면 `ORDER_EXPIRED`, 이미 처리 중이면 `PAYMENT_IN_PROGRESS`, 이미 결제가 끝났으면 `200`을 반환합니다.
