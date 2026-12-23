@@ -1,16 +1,24 @@
 package com.park.ecommerce.payment.domain;
 
 import com.park.ecommerce.common.BaseTimeEntity;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-// 주문 1건의 토스페이먼츠 결제 승인 기록 - 승인 결과를 모르는 동안은 REQUESTED 상태로 같은 요청이 오면 승인을 다시 시도함
+// 주문 1건의 토스페이먼츠 결제 승인 기록 - 승인 결과를 모르는 동안은 REQUESTED 상태로 같은 요청이 오면 토스에서 결과를 확인함
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
@@ -41,6 +49,11 @@ public class Payment extends BaseTimeEntity {
     private String failReason; // 승인 실패 전에는 null
 
     private LocalDateTime canceledAt; // 취소 전에는 null
+
+    // 토스 응답을 늦게 받은 요청이 그사이 확정된 결과를 덮어쓰지 못하게 함 - 기존 행에도 0이 채워지도록 DB 기본값을 둠
+    @ColumnDefault("0")
+    @Version
+    private long version;
 
     @Builder
     private Payment(String orderNo, String paymentKey, Integer amount) {

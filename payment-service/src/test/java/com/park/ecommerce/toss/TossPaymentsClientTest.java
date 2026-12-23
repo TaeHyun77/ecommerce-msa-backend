@@ -67,8 +67,9 @@ class TossPaymentsClientTest {
         server.start();
 
         String baseUrl = "http://localhost:" + server.getAddress().getPort();
-        RestClient restClient = new RestClientConfig().tossPaymentsRestClient(RestClient.builder(), baseUrl, "test_sk_dummy");
-        tossPaymentsClient = new TossPaymentsClient(restClient);
+        RestClientConfig config = new RestClientConfig();
+        RestClient restClient = config.tossPaymentsRestClient(RestClient.builder(), baseUrl, "test_sk_dummy");
+        tossPaymentsClient = new TossPaymentsClient(restClient, config.tossInquiryRestClient(restClient));
     }
 
     @AfterEach
