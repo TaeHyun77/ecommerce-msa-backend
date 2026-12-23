@@ -169,8 +169,10 @@ services:
     environment:
       <<: [*app-env, *db-env]
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/ecommerce_promotion?useUnicode=true&serverTimezone=Asia/Seoul
+      SPRING_DATA_REDIS_HOST: redis
     depends_on:
       mysql: { condition: service_healthy }
+      redis: { condition: service_started }
 
   search-service:
     <<: *app
@@ -190,18 +192,10 @@ services:
       elasticsearch: { condition: service_healthy }
       redis: { condition: service_started }
 
-  # 에러 로그 수집과 알림 - `docker compose --profile monitoring up -d`로 필요할 때만 띄움 (Docker 메모리 경합을 피하려고 별도 프로필)
-  # 흐름: 서비스 로그 파일 → Alloy(WARN 이상만, service·level 라벨) → Loki(7일 보관) → Grafana(조회, 알림)
-  loki:
-    image: grafana/loki:3.7.11
-    profiles: [monitoring]
-    command: -config.file=/etc/loki/config.yaml
-    ports:
-      - "3100:3100"
-    volumes:
-      - ./monitoring/loki/config.yaml:/etc/loki/config.yaml:ro
-      - loki-data:/loki
-
+  # 에러 로그 전송 - `docker compose --profile monitoring up -d`로 필요할 때만 띄움 (Docker 메모리 경합을 피하려고 별도 프로필)
+  # 흐름: 서비스 로그 파일 → Alloy(WARN 이상만, project·service·level 라벨) → 공용 Loki
+  # Loki, Grafana, 에러 분석 서버는 공용 관측 인프라(error-monitoring-backend의 docker-compose.yml)에서 띄움
+  # 공용 인프라와 같은 observability 네트워크가 먼저 있어야 함: docker network create observability
   alloy:
     image: grafana/alloy:v1.22.0
     profiles: [monitoring]
@@ -221,29 +215,20 @@ services:
       - ./product-service/logs:/modules/product-service/logs:ro
       - ./promotion-service/logs:/modules/promotion-service/logs:ro
       - ./search-service/logs:/modules/search-service/logs:ro
-    depends_on:
-      - loki
-
-  grafana:
-    image: grafana/grafana:13.3.3
-    profiles: [monitoring]
-    ports:
-      - "3000:3000"
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
-      # 비어 있으면 자리표시 값으로 두어 Grafana는 정상 기동 - 알림은 화면에서 firing 상태로 확인되고 Slack 전송만 실패함
-      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-http://localhost/slack-webhook-not-configured}
-    volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - grafana-data:/var/lib/grafana
-    depends_on:
-      - loki
+    networks:
+      - observability # 공용 Loki(loki:3100)로 전송
 
 # docker compose down으로는 유지되고, down -v로 지우면 다음 실행 때 빈 DB로 다시 만들어짐
 volumes:
   mysql-data:
   redis-data:
   es-data:
-  loki-data:
   alloy-data:
+  # 공용 인프라로 옮기기 전의 로그와 Grafana 데이터 - 새 구성을 며칠 확인한 뒤 선언과 볼륨을 함께 삭제
+  loki-data:
   grafana-data:
+
+networks:
+  observability:
+    name: observability
+    external: true

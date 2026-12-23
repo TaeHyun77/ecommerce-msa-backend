@@ -1,4 +1,4 @@
-// 서비스 로그 파일(JSON)을 읽어 WARN 이상만 Loki로 보낸다
+// 서비스 로그 파일(JSON)을 읽어 WARN 이상만 공용 Loki(observability 네트워크의 loki)로 보낸다
 // - /logs            : docker compose --profile app으로 띄운 서비스의 로그
 // - /modules/*/logs  : IDE나 bootRun으로 띄운 서비스의 로그 (테스트 로그는 build/test-logs로 분리되어 수집되지 않음)
 local.file_match "app_logs" {
@@ -48,7 +48,11 @@ loki.process "app_logs" {
   forward_to = [loki.write.default.receiver]
 }
 
+// 여러 프로젝트가 Loki 하나를 함께 쓰므로 모든 로그에 project 라벨을 붙인다
+// 값은 에러 분석 서버 설정(monitor.projects[].id)과 같아야 수집됨
 loki.write "default" {
+  external_labels = { project = "ecommerce" }
+
   endpoint {
     url = "http://loki:3100/loki/api/v1/push"
   }
