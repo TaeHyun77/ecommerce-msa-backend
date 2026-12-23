@@ -218,6 +218,40 @@ class CouponReservationTest {
         assertThat(used.getUsedAt()).isNotNull();
     }
 
+    @Test
+    @DisplayName("같은 주문의 확정이 동시에 들어와도 모두 성공한다 - 원래 요청과 재시도가 겹친 경우")
+    void confirm_concurrentSameOrderNo() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            MemberCoupon memberCoupon =
+                    issue(saveCoupon(DiscountType.AMOUNT, 1_000, LocalDateTime.now().minusDays(1)), 1L);
+            String orderNo = newOrderNo();
+            couponService.reserve(request(memberCoupon, 1L, orderNo));
+            CountDownLatch start = new CountDownLatch(1);
+
+            ExecutorService executor = Executors.newFixedThreadPool(2);
+            try {
+                List<CompletableFuture<Void>> futures = IntStream.range(0, 2)
+                        .mapToObj(n -> CompletableFuture.runAsync(() -> {
+                            try {
+                                start.await();
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                                throw new IllegalStateException(e);
+                            }
+                            couponService.confirm(orderNo);
+                        }, executor))
+                        .toList();
+                start.countDown();
+
+                assertThat(futures).allSatisfy(future -> assertThatCode(future::get).doesNotThrowAnyException());
+            } finally {
+                executor.shutdown();
+            }
+            assertThat(memberCouponRepository.findById(memberCoupon.getId()).orElseThrow().getStatus())
+                    .isEqualTo(MemberCouponStatus.USED);
+        }
+    }
+
     // 스케줄러가 먼저 해제했든 아직 RESERVED로 남아 있든 같은 결과여야 함
     @Test
     @DisplayName("결제 기한이 지난 선점은 확정하지 않는다")
