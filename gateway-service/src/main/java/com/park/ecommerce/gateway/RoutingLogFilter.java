@@ -42,7 +42,13 @@ public class RoutingLogFilter implements GlobalFilter, Ordered {
                         e -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "하위 서비스에 연결할 수 없습니다.", e))
                 .doOnError(ResponseStatusException.class, e -> {
                     if (isUnreachable(e)) {
-                        log.atError().addKeyValue("requestId", requestId).setCause(e.getCause())
+                        // 스택에 앱 코드가 없어 수집 쪽이 어느 하위 서비스의 장애인지 구분할 수 있도록 route를 필드로 남긴다
+                        // 필드 uri는 다른 서비스의 에러 로그와 같은 요청 경로이고, 메시지의 uri=는 하위 서비스 주소다
+                        log.atError().addKeyValue("requestId", requestId)
+                                .addKeyValue("route", route.getId())
+                                .addKeyValue("method", request.getMethod().name())
+                                .addKeyValue("uri", request.getPath().value())
+                                .setCause(e.getCause())
                                 .log("[하위 서비스 응답 실패] {} {} -> route={}, uri={}, status={}",
                                         request.getMethod(), request.getPath(), route.getId(), requestUrl,
                                         e.getStatusCode().value());
