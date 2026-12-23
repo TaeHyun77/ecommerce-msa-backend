@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <rect width="400" height="400" fill="#E3F2FD"/>
+  <rect x="120" y="110" width="160" height="120" rx="16" fill="none" stroke="#1565C0" stroke-width="8" opacity="0.35"/>
+  <circle cx="165" cy="150" r="14" fill="#1565C0" opacity="0.35"/>
+  <path d="M132 220 L185 170 L220 200 L245 180 L268 220 Z" fill="#1565C0" opacity="0.35"/>
+  <text x="200" y="300" text-anchor="middle" font-family="sans-serif" font-size="30" font-weight="bold" fill="#1565C0">건강식품</text>
+</svg>
