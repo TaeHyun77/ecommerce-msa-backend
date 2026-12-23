@@ -1,7 +1,8 @@
 package com.park.ecommerce.payment;
 
 import com.park.ecommerce.client.payment.PaymentApiClient;
-import com.park.ecommerce.client.payment.PaymentServiceFailureException;
+import com.park.ecommerce.client.exception.PaymentServiceFailureException;
+import com.park.ecommerce.client.exception.PaymentServiceUnreachableException;
 import com.park.ecommerce.client.payment.dto.PaymentApproveRequest;
 import com.park.ecommerce.client.payment.dto.PaymentApproveResponse;
 import com.park.ecommerce.client.payment.dto.PaymentResponse;
@@ -13,12 +14,17 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.http.client.HttpClientSettings;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.http.HttpConnectTimeoutException;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -36,6 +42,7 @@ class PaymentApiClientTest {
     private PaymentApiClient paymentApiClient;
 
     private int responseStatus;
+    private long responseDelayMillis;
     private String responseBody = "";
     private String receivedRequest;
     private String receivedBody;
@@ -46,6 +53,7 @@ class PaymentApiClientTest {
         server.createContext("/", exchange -> {
             receivedRequest = exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath();
             receivedBody = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            sleep(responseDelayMillis);
 
             byte[] body = responseBody.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
@@ -65,6 +73,25 @@ class PaymentApiClientTest {
     @AfterEach
     void tearDown() {
         server.stop(0);
+    }
+
+    private static void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    // 요청 팩토리가 주어진 I/O 예외를 던지는 클라이언트 - 실제 네트워크로 재현하기 어려운 연결 타임아웃, 연결 끊김용
+    private static PaymentApiClient clientThrowing(IOException e) {
+        RestClient restClient = RestClient.builder()
+                .baseUrl("http://localhost")
+                .requestFactory((uri, method) -> {
+                    throw e;
+                })
+                .build();
+        return new PaymentApiClient(restClient);
     }
 
     @Test
@@ -93,7 +120,8 @@ class PaymentApiClientTest {
         PaymentApproveResponse done = paymentApiClient.approve(REQUEST);
 
         responseBody = """
-                { "orderNo": "ORDER-0001", "status": "FAILED", "failReason": "ABORTED / REJECT_CARD_COMPANY: 카드사에서 거절했습니다." }
+                { "orderNo": "ORDER-0001", "status": "FAILED",
+                  "failReason": "ABORTED / REJECT_CARD_COMPANY: 카드사에서 거절했습니다." }
                 """;
         PaymentApproveResponse failed = paymentApiClient.approve(REQUEST);
 
@@ -132,7 +160,7 @@ class PaymentApiClientTest {
     }
 
     @Test
-    @DisplayName("호출 계약 오류(4xx)는 이쪽 버그라 INTERNAL_ERROR를 던진다 - 승인 쪽 catch가 결과 불명으로 남긴다")
+    @DisplayName("호출 계약 오류(4xx)는 이쪽 버그라 INTERNAL_ERROR를 던진다 - 승인 쪽에서 결제 없이 실패 처리한다")
     void throwsInternalErrorOnContractError() {
         responseStatus = 409;
         responseBody = """
@@ -146,12 +174,49 @@ class PaymentApiClientTest {
     }
 
     @Test
-    @DisplayName("payment-service에 연결할 수 없으면 결과 불명 예외를 던진다")
-    void throwsUnknownWhenUnreachable() {
+    @DisplayName("payment-service가 연결을 거부하면 요청이 도착하지 않았으므로 연결 실패 예외를 던진다")
+    void throwsUnreachableWhenConnectionRefused() {
         server.stop(0);
 
         assertThatThrownBy(() -> paymentApiClient.approve(REQUEST))
-                .isInstanceOf(PaymentServiceFailureException.class);
+                .isInstanceOf(PaymentServiceUnreachableException.class);
+    }
+
+    @Test
+    @DisplayName("연결 타임아웃은 요청이 도착하지 않았으므로 연결 실패 예외를 던진다")
+    void throwsUnreachableWhenConnectTimedOut() {
+        PaymentApiClient client = clientThrowing(new HttpConnectTimeoutException("HTTP connect timed out"));
+
+        assertThatThrownBy(() -> client.approve(REQUEST))
+                .isInstanceOf(PaymentServiceUnreachableException.class);
+    }
+
+    @Test
+    @DisplayName("읽기 타임아웃은 요청이 도착했을 수 있으므로 연결 실패로 보지 않는다 - 실제 지연 응답으로 확인")
+    void doesNotTreatReadTimeoutAsUnreachable() {
+        responseDelayMillis = 1_000;
+        String baseUrl = "http://localhost:" + server.getAddress().getPort();
+        RestClient shortReadTimeout = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(ClientHttpRequestFactoryBuilder.detect()
+                        .build(HttpClientSettings.defaults().withReadTimeout(Duration.ofMillis(200))))
+                .build();
+        PaymentApiClient client = new PaymentApiClient(shortReadTimeout);
+
+        assertThatThrownBy(() -> client.approve(REQUEST))
+                .isInstanceOf(PaymentServiceFailureException.class)
+                .isNotInstanceOf(PaymentServiceUnreachableException.class)
+                .hasRootCauseInstanceOf(HttpTimeoutException.class);
+    }
+
+    @Test
+    @DisplayName("요청을 보낸 뒤 연결이 끊기면 요청이 도착했을 수 있으므로 연결 실패로 보지 않는다")
+    void doesNotTreatConnectionResetAsUnreachable() {
+        PaymentApiClient client = clientThrowing(new IOException("Connection reset"));
+
+        assertThatThrownBy(() -> client.approve(REQUEST))
+                .isInstanceOf(PaymentServiceFailureException.class)
+                .isNotInstanceOf(PaymentServiceUnreachableException.class);
     }
 
     @Test
@@ -159,7 +224,8 @@ class PaymentApiClientTest {
     void findsPayment() {
         responseStatus = 200;
         responseBody = """
-                { "orderNo": "ORDER-0001", "status": "DONE", "amount": 7800, "method": "카드", "approvedAt": "2026-09-22T12:00:05" }
+                { "orderNo": "ORDER-0001", "status": "DONE", "amount": 7800,
+                  "method": "카드", "approvedAt": "2026-09-22T12:00:05" }
                 """;
 
         Optional<PaymentResponse> payment = paymentApiClient.findPayment("ORDER-0001");

@@ -1,5 +1,6 @@
 package com.park.ecommerce.client.product;
 
+import com.park.ecommerce.client.exception.ProductServiceFailureException;
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
 import com.park.ecommerce.client.product.dto.ProductSummaryResponse;

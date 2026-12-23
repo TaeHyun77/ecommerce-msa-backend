@@ -1,7 +1,7 @@
 package com.park.ecommerce.payment;
 
 import com.park.ecommerce.client.payment.PaymentApiClient;
-import com.park.ecommerce.client.payment.PaymentServiceFailureException;
+import com.park.ecommerce.client.exception.PaymentServiceFailureException;
 import com.park.ecommerce.client.payment.dto.PaymentApproveRequest;
 import com.park.ecommerce.exception.OrderException;
 import com.sun.net.httpserver.HttpServer;
@@ -32,8 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 // 서킷 브레이커는 스프링 AOP와 설정값으로 동작하므로, 실제 컨텍스트에서 JDK 내장 서버로 payment-service 장애를 흉내 내 확인한다
 @Testcontainers
 @SpringBootTest(properties = { // 테스트 중 스케줄러 개입 방지
-        "order.payment-waiting.expire-poll-delay=1h",
-        "order.approval-recovery.poll-delay=1h"
+        "order.payment-waiting.expire-poll-delay=1h"
 })
 class PaymentApiClientCircuitBreakerTest {
     private static final PaymentApproveRequest REQUEST =
@@ -59,7 +58,8 @@ class PaymentApiClientCircuitBreakerTest {
 
     @DynamicPropertySource
     static void paymentServiceUrl(DynamicPropertyRegistry registry) {
-        registry.add("external.payment-service.base-url", () -> "http://localhost:" + PAYMENT_SERVICE.getAddress().getPort());
+        registry.add("external.payment-service.base-url",
+                () -> "http://localhost:" + PAYMENT_SERVICE.getAddress().getPort());
     }
 
     @AfterAll

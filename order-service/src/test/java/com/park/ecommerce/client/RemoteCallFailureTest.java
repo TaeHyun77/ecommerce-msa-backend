@@ -1,7 +1,7 @@
 package com.park.ecommerce.client;
 
-import com.park.ecommerce.client.payment.PaymentServiceFailureException;
-import com.park.ecommerce.client.product.ProductServiceFailureException;
+import com.park.ecommerce.client.exception.PaymentServiceFailureException;
+import com.park.ecommerce.client.exception.ProductServiceFailureException;
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
 import org.junit.jupiter.api.DisplayName;

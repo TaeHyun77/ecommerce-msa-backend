@@ -28,8 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // 주문 상태 전이 경합은 조건부 UPDATE와 행 잠금이 핵심이라 실제 MySQL에서 동시에 실행해 확인
 @Testcontainers
 @SpringBootTest(properties = { // 테스트 중 스케줄러 개입 방지
-        "order.payment-waiting.expire-poll-delay=1h",
-        "order.approval-recovery.poll-delay=1h"
+        "order.payment-waiting.expire-poll-delay=1h"
 })
 class OrderTransitionConcurrencyTest {
     private static final String PAYMENT_KEY = "tgen_pay_0001";
@@ -56,8 +55,7 @@ class OrderTransitionConcurrencyTest {
             // 두 쪽에 서로 다른 시각을 넘겨 시간 조건은 모두 참으로 만든다 - 행 잠금과 상태 조건만으로 승패가 갈리는지 확인하기 위해
             List<Throwable> errors = runConcurrently(List.of(
                     () -> started.set(transactionTemplate.execute(status ->
-                            orderRepository.startApproval(orderNo, PAYMENT_KEY, expiresAt.minusSeconds(1),
-                                    expiresAt.plusMinutes(2)))),
+                            orderRepository.startApproval(orderNo, PAYMENT_KEY, expiresAt.minusSeconds(1)))),
                     () -> failed.set(transactionTemplate.execute(status ->
                             orderRepository.failExpired(expiresAt.plusSeconds(1))))
             ));

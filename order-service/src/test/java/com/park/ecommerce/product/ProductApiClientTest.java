@@ -4,7 +4,7 @@ import com.park.ecommerce.client.product.ProductApiClient;
 import com.park.ecommerce.config.RestClientConfig;
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
-import com.park.ecommerce.client.product.ProductServiceFailureException;
+import com.park.ecommerce.client.exception.ProductServiceFailureException;
 import com.park.ecommerce.client.product.dto.StockReservationRequest;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;

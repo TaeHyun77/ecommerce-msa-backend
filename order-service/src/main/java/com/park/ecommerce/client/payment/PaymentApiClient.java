@@ -1,5 +1,7 @@
 package com.park.ecommerce.client.payment;
 
+import com.park.ecommerce.client.exception.PaymentServiceFailureException;
+import com.park.ecommerce.client.exception.PaymentServiceUnreachableException;
 import com.park.ecommerce.client.payment.dto.PaymentApproveRequest;
 import com.park.ecommerce.client.payment.dto.PaymentApproveResponse;
 import com.park.ecommerce.client.payment.dto.PaymentResponse;
@@ -10,6 +12,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import java.net.ConnectException;
+import java.net.http.HttpConnectTimeoutException;
 import java.util.Optional;
 
 @RequiredArgsConstructor
@@ -18,9 +22,7 @@ import java.util.Optional;
 public class PaymentApiClient {
     private final RestClient paymentServiceRestClient;
 
-    // 결과가 확정되면 DONE or FAILED 응답, 결과를 모르면 PaymentServiceFailureException을 던짐
-    // 승인 요청은 멱등적이므로 중복 요청해도 안전
-    // 서킷이 열리면 호출 없이 CallNotPermittedException - 사용자 요청의 첫 승인이면 주문을 실패 처리하고, 복구 중이면 결과 불명으로 남겨 다시 처리
+    // 연결 실패는 요청이 도착하지 않아 승인이 없었음이 확실하므로 결과를 알 수 없는 나머지 실패와 다른 예외로 던짐
     public PaymentApproveResponse approve(PaymentApproveRequest request) {
         try {
             return paymentServiceRestClient.post()
@@ -29,12 +31,14 @@ public class PaymentApiClient {
                     .retrieve()
                     .body(PaymentApproveResponse.class);
         } catch (ResourceAccessException e) {
+            if (isConnectFailure(e)) {
+                throw new PaymentServiceUnreachableException("payment-service 연결 실패: " + e.getMessage(), e); // 연결 실패 시
+            }
+            // 호출 실패 시 : 읽기 타임아웃 or 연결 끊김 (결과 불명 상태)
             throw new PaymentServiceFailureException("payment-service 호출 실패: " + e.getMessage(), e);
         }
     }
 
-    // 결제 전액 취소 - 취소가 확정되면 정상 반환, 결과를 모르면 PaymentServiceFailureException을 던짐
-    // 취소 요청은 멱등적이므로 중복 요청해도 한 번만 환불됨
     public void cancel(String orderNo) {
         try {
             paymentServiceRestClient.post()
@@ -63,5 +67,15 @@ public class PaymentApiClient {
         } catch (ResourceAccessException e) {
             throw new PaymentServiceFailureException("payment-service 호출 실패: " + e.getMessage(), e);
         }
+    }
+
+    // 연결 실패인지 결과 불명인지 판별
+    private static boolean isConnectFailure(Throwable e) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConnectException || cause instanceof HttpConnectTimeoutException) { // 연결 실패 시
+                return true;
+            }
+        }
+        return false;
     }
 }

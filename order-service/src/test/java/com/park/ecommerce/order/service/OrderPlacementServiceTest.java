@@ -2,8 +2,8 @@ package com.park.ecommerce.order.service;
 
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
-import com.park.ecommerce.client.product.ProductServiceFailureException;
-import com.park.ecommerce.client.promotion.PromotionServiceFailureException;
+import com.park.ecommerce.client.exception.ProductServiceFailureException;
+import com.park.ecommerce.client.exception.PromotionServiceFailureException;
 import com.park.ecommerce.order.domain.Order;
 import com.park.ecommerce.order.domain.OrderRepository;
 import com.park.ecommerce.order.domain.OrderStatus;
@@ -50,9 +50,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @Testcontainers
 @SpringBootTest(properties = {
         "order.payment-waiting.ttl=10m",
-        // 테스트 중 스케줄러 개입 방지 - 0원 주문이 승인 중으로 남는 경우를 복구 스케줄러가 건드리지 않도록
-        "order.payment-waiting.expire-poll-delay=1h",
-        "order.approval-recovery.poll-delay=1h"
+        // 테스트 중 만료 스케줄러 개입 방지
+        "order.payment-waiting.expire-poll-delay=1h"
 })
 class OrderPlacementServiceTest {
     private static final AtomicLong MEMBER_SEQUENCE = new AtomicLong();
@@ -257,22 +256,6 @@ class OrderPlacementServiceTest {
         inOrder.verify(productApiClient).confirmReservation(response.orderNo());
         inOrder.verify(promotionApiClient).confirmCoupon(response.orderNo());
         verifyNoInteractions(paymentApiClient);
-    }
-
-    @Test
-    @DisplayName("0원 주문의 확정 결과를 모르면 승인 중으로 응답한다 - 복구 스케줄러가 이어서 처리")
-    void staysApprovingWhenZeroAmountConfirmUnknown() {
-        givenProducts(onSale(1L, "유기농 우유 900ml", 3_900, 10));
-        given(promotionApiClient.reserveCoupon(any())).willReturn(7_800);
-        given(productApiClient.confirmReservation(anyString())).willReturn(true);
-        given(promotionApiClient.confirmCoupon(anyString())).willThrow(new PromotionServiceFailureException());
-
-        OrderCreateResponse response =
-                orderPlacementService.createOrder(newMemberId(), couponRequest(10L, item(1L, 2)));
-
-        assertThat(response.status()).isEqualTo(OrderStatus.APPROVING);
-        assertThat(orderRepository.findByOrderNo(response.orderNo()).orElseThrow().getStatus())
-                .isEqualTo(OrderStatus.APPROVING);
     }
 
     @Test

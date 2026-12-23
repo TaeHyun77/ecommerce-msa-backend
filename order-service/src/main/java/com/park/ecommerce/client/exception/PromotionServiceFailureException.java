@@ -1,4 +1,4 @@
-package com.park.ecommerce.client.promotion;
+package com.park.ecommerce.client.exception;
 
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;

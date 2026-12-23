@@ -4,9 +4,9 @@ import com.park.ecommerce.common.client.ResponseSummary;
 import com.park.ecommerce.common.logging.RequestIdInterceptor;
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
-import com.park.ecommerce.client.payment.PaymentServiceFailureException;
-import com.park.ecommerce.client.product.ProductServiceFailureException;
-import com.park.ecommerce.client.promotion.PromotionServiceFailureException;
+import com.park.ecommerce.client.exception.PaymentServiceFailureException;
+import com.park.ecommerce.client.exception.ProductServiceFailureException;
+import com.park.ecommerce.client.exception.PromotionServiceFailureException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
 import org.springframework.boot.http.client.HttpClientSettings;
@@ -21,6 +21,7 @@ import org.springframework.web.client.RestClient;
 import java.io.IOException;
 import java.time.Duration;
 
+// 외부 서비스 (payment, product, promotion)와 통신하는 RestClient를 생성하고, 서비스별 타임아웃 및 HTTP 응답 상태에 따른 예외 처리 정책을 설정
 @Configuration
 public class RestClientConfig {
     @Bean
@@ -31,8 +32,10 @@ public class RestClientConfig {
         return builder
                 .baseUrl(baseUrl)
                 .requestInterceptor(new RequestIdInterceptor())
-                // payment-service의 토스 승인 타임아웃(최대 60초)과 내부 처리 시간을 고려해 70초로 설정
-                .requestFactory(requestFactory(Duration.ofSeconds(1), Duration.ofSeconds(70)))
+                .requestFactory(requestFactory(
+                        Duration.ofSeconds(2), // 연결 타임아웃
+                        Duration.ofSeconds(70)) // 읽기 타임아웃 : 토스 승인 타임아웃(최대 60초)과 내부 처리 시간 고려
+                )
                 .defaultStatusHandler(
                         HttpStatusCode::is5xxServerError,
                         (request, response) -> {
@@ -42,8 +45,7 @@ public class RestClientConfig {
                 .defaultStatusHandler(
                         HttpStatusCode::is4xxClientError,
                         (request, response) -> {
-                            // 4xx는 이쪽 호출 코드의 버그 - 승인·취소는 결과 불명으로 남기고, 조회는 결제 정보 없이 응답하며 ERROR로 기록
-                            // 기록은 이 예외를 처리하는 OrderPaymentService, OrderCancelService가 담당
+                            // 4xx는 이쪽 호출 코드의 버그 - 승인·취소는 그대로 500으로 응답하고, 조회는 결제 정보 없이 응답하며 ERROR로 기록
                             throw new OrderException(OrderErrorCode.INTERNAL_ERROR,
                                     contractViolation("payment-service", request, response), null);
                         }
