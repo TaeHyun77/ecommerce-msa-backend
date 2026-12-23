@@ -1,5 +1,6 @@
 package com.park.ecommerce.client.promotion;
 
+import com.park.ecommerce.client.exception.PromotionServiceFailureException;
 import com.park.ecommerce.client.promotion.dto.CouponReservationRequest;
 import com.park.ecommerce.client.promotion.dto.CouponReservationResponse;
 import com.park.ecommerce.exception.OrderErrorCode;

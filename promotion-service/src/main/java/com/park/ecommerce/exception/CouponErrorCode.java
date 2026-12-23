@@ -23,7 +23,7 @@ public enum CouponErrorCode implements ErrorCode {
     NOT_IN_USE_PERIOD(HttpStatus.BAD_REQUEST, "쿠폰 사용 기간이 아닙니다.", LogLevel.INFO),
     COUPON_NOT_AVAILABLE(HttpStatus.CONFLICT, "다른 주문에 사용 중이거나 이미 사용한 쿠폰입니다.", LogLevel.INFO),
 
-    // 쿠폰 사용 확정 - 결제 승인 뒤 order-service의 요청 (CouponService.confirm)
+    // 쿠폰 사용 확정 - 결제 승인 직전 order-service의 요청 (CouponService.confirm)
     COUPON_RESERVATION_EXPIRED(HttpStatus.CONFLICT, "결제 기한이 지나 쿠폰을 사용할 수 없습니다.", LogLevel.INFO);
 
     private final HttpStatus status;

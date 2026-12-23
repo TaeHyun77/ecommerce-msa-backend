@@ -3,7 +3,7 @@ package com.park.ecommerce.cart;
 import com.park.ecommerce.cart.dto.CartItemResponse;
 import com.park.ecommerce.exception.OrderErrorCode;
 import com.park.ecommerce.exception.OrderException;
-import com.park.ecommerce.client.product.ProductServiceFailureException;
+import com.park.ecommerce.client.exception.ProductServiceFailureException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.junit.jupiter.api.DisplayName;

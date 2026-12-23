@@ -1,6 +1,15 @@
 package com.park.ecommerce.order.domain;
 
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -51,14 +60,13 @@ public class Order {
     private LocalDateTime expiresAt; // 결제 기한 - 재고 선점 만료 시각과 같은 값
 
     @Column(length = 200) // 토스페이먼츠 paymentKey 최대 길이
-    private String paymentKey; // 결제 승인을 시작할 때 기록 - 복구 스케줄러가 같은 결제로 다시 승인을 요청하는 데 사용
+    private String paymentKey; // 결제 승인을 시작할 때 기록
 
-    private LocalDateTime approvalRequestedAt; // 결제 승인을 시작한 시각 - 재시도 상한의 기준
+    private LocalDateTime approvalRequestedAt; // 결제 승인을 시작한 시각
 
-    private LocalDateTime cancelRequestedAt; // 취소를 시작한 시각 - 취소 재시도 상한의 기준
+    private LocalDateTime cancelRequestedAt; // 취소를 시작한 시각
 
-    // 복구 스케줄러가 이 주문을 다시 처리할 시각 - 승인 중이거나 취소 중이고 이 시각이 지난 주문만 복구 대상
-    // 승인 시작 때는 진행 중인 요청과 겹치지 않도록 뒤로 적고, 결과를 모른 채 끝나면 지금으로 당기며, 재시도 상한을 넘기면 비워 재시도를 멈춤
+    // 결과 불명 재시도 시각 - 재설계 전이라 지금은 기록하지 않음, 재설계에서 다시 쓸 수 있어 컬럼을 남겨 둠
     private LocalDateTime nextRetryAt;
 
     // 품목은 주문과 생명주기가 같아 함께 저장

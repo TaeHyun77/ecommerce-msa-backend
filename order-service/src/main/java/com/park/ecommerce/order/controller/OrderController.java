@@ -64,20 +64,17 @@ public class OrderController {
     }
 
     // 결제 승인 - 토스페이먼츠 결제창 인증 후 successUrl에서 호출
-    // 결제가 끝나면 200, 결과를 아직 모르면 202 - 202를 받으면 주문 조회로 최종 결과를 확인한다
     @PostMapping("/{orderNo}/payment")
-    public ResponseEntity<OrderPaymentResponse> approvePayment(
+    public OrderPaymentResponse approvePayment(
             @RequestHeader(MEMBER_ID_HEADER) Long memberId,
             @PathVariable String orderNo,
             @Valid @RequestBody OrderPaymentRequest request
     ) {
-        OrderPaymentResponse response = orderPaymentService.approvePayment(memberId, orderNo, request);
-        HttpStatus status = response.status() == OrderStatus.PAID ? HttpStatus.OK : HttpStatus.ACCEPTED;
-        return ResponseEntity.status(status).body(response);
+        return orderPaymentService.approvePayment(memberId, orderNo, request);
     }
 
     // 결제 완료 주문 취소 - 전액 환불
-    // 취소가 끝나면 200, 결과를 아직 모르면 202 - 202를 받으면 주문 조회로 최종 결과를 확인한다
+    // 취소가 끝나면 200, 이미 취소 중인 주문의 재요청이면 202
     @PostMapping("/{orderNo}/cancel")
     public ResponseEntity<OrderCancelResponse> cancelOrder(
             @RequestHeader(MEMBER_ID_HEADER) Long memberId,

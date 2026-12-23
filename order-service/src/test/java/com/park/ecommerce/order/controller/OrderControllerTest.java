@@ -203,21 +203,7 @@ class OrderControllerTest {
     }
 
     @Test
-    @DisplayName("결제 결과를 아직 모르면 202와 승인 중 상태를 응답한다 - 클라이언트는 주문 조회로 최종 결과를 확인")
-    void respondsAcceptedWhenApproving() throws Exception {
-        given(orderPaymentService.approvePayment(1L, "ORDER-0001", new OrderPaymentRequest("tgen_pay_0001", 7_800)))
-                .willReturn(new OrderPaymentResponse("ORDER-0001", OrderStatus.APPROVING));
-
-        mockMvc.perform(post("/api/orders/ORDER-0001/payment")
-                        .header(MEMBER_ID_HEADER, 1L)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(paymentRequest("tgen_pay_0001")))
-                .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.status").value("APPROVING"));
-    }
-
-    @Test
-    @DisplayName("주문 취소가 끝나면 200, 결과를 아직 모르면 202와 취소 중 상태를 응답한다")
+    @DisplayName("주문 취소가 끝나면 200, 이미 취소 중인 주문의 재요청이면 202와 취소 중 상태를 응답한다")
     void respondsCancelResult() throws Exception {
         given(orderCancelService.cancelOrder(1L, "ORDER-0001"))
                 .willReturn(new OrderCancelResponse("ORDER-0001", OrderStatus.CANCELLED));

@@ -27,15 +27,23 @@ public class RestClientConfig {
         return builder
                 .baseUrl(baseUrl)
                 .defaultHeader(HttpHeaders.AUTHORIZATION, "Basic " + credentials)
-                .requestFactory(requestFactory())
+                // 토스페이먼츠 권장값 - 결제 처리 API는 카드사 통신이 포함돼 오래 걸릴 수 있어 Read Timeout을 60초로 둠
+                .requestFactory(requestFactory(Duration.ofSeconds(60)))
                 .build();
     }
 
-    private ClientHttpRequestFactory requestFactory() {
-        // 토스페이먼츠 권장값 - 결제 처리 API는 카드사 통신이 포함돼 오래 걸릴 수 있어 Read Timeout을 60초로 둠
+    // 조회는 카드사 통신이 없어 짧게 기다림 - 승인에 조회가 이어져도 order-service의 대기(70초)를 넘지 않게 함
+    @Bean
+    public RestClient tossInquiryRestClient(RestClient tossPaymentsRestClient) {
+        return tossPaymentsRestClient.mutate()
+                .requestFactory(requestFactory(Duration.ofSeconds(5)))
+                .build();
+    }
+
+    private ClientHttpRequestFactory requestFactory(Duration readTimeout) {
         HttpClientSettings settings = HttpClientSettings.defaults()
                 .withConnectTimeout(Duration.ofSeconds(1))
-                .withReadTimeout(Duration.ofSeconds(60));
+                .withReadTimeout(readTimeout);
 
         return ClientHttpRequestFactoryBuilder.detect().build(settings);
     }

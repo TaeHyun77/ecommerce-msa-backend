@@ -24,6 +24,7 @@ import java.util.concurrent.TimeoutException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_REQUEST_URL_ATTR;
 import static org.springframework.cloud.gateway.support.ServerWebExchangeUtils.GATEWAY_ROUTE_ATTR;
 
@@ -93,10 +94,11 @@ class RoutingLogFilterTest {
     private ILoggingEvent singleError() {
         List<ILoggingEvent> errors = appender.list.stream().filter(event -> event.getLevel() == Level.ERROR).toList();
         assertThat(errors).hasSize(1);
-        assertThat(errors.get(0).getKeyValuePairs()).anySatisfy(pair -> {
-            assertThat(pair.key).isEqualTo("requestId");
-            assertThat(pair.value).isEqualTo("req-1");
-        });
+        // 수집 쪽이 route로 하위 서비스별 그룹을 나누고, method·uri로 요청을 표시한다
+        assertThat(errors.get(0).getKeyValuePairs())
+                .extracting(pair -> pair.key, pair -> pair.value)
+                .contains(tuple("requestId", "req-1"), tuple("route", "product-service"),
+                        tuple("method", "GET"), tuple("uri", "/api/products/1"));
         return errors.get(0);
     }
 }

@@ -1,6 +1,5 @@
 package com.park.ecommerce.order.service;
 
-import com.park.ecommerce.client.RemoteCallFailure;
 import com.park.ecommerce.client.payment.PaymentApiClient;
 import com.park.ecommerce.client.product.ProductApiClient;
 import com.park.ecommerce.client.promotion.PromotionApiClient;
@@ -34,39 +33,21 @@ public class OrderCancelService {
         return new OrderCancelResponse(orderNo, processCancel(order));
     }
 
+    // 결과 불명 처리는 재설계 전이라, 환불·복구 중 원격 호출이 실패하면 예외를 그대로 던짐 - 주문은 취소 중으로 남음
     private OrderStatus processCancel(Order order) {
         String orderNo = order.getOrderNo();
-        try {
-            // 0원 주문은 PG 승인 없이 완료됐으므로 환불할 결제가 없음
-            if (order.getPaymentAmount() > 0) {
-                paymentApiClient.cancel(orderNo);
-            }
-            if (order.hasCoupon()) {
-                promotionApiClient.releaseCoupon(orderNo);
-            }
-            productApiClient.releaseReservation(orderNo);
-
-            orderService.markCancelled(orderNo);
-            log.debug("[주문 취소] 취소 완료 orderNo={}", orderNo);
-            return OrderStatus.CANCELLED;
-        } catch (RuntimeException e) {
-            if (RemoteCallFailure.isExpected(e)) {
-                log.warn("[주문 취소] 취소 중 오류로 취소 중 유지 orderNo={}, 사유={}", orderNo, e.toString());
-            } else {
-                log.error("[주문 취소] 취소 중 예상하지 못한 오류로 취소 중 유지 orderNo={}", orderNo, e);
-            }
-            orderService.markCancelUnknown(orderNo);
-            return OrderStatus.CANCELLING;
+        // 0원 주문은 PG 승인 없이 완료됐으므로 환불할 결제가 없음
+        if (order.getPaymentAmount() > 0) {
+            paymentApiClient.cancel(orderNo);
         }
-    }
-
-    // 취소 중으로 멈춘 주문을 처음부터 다시 처리
-    public OrderStatus recoverCancel(String orderNo) {
-        Order order = orderRepository.findByOrderNo(orderNo).orElseThrow();
-        if (order.getStatus() != OrderStatus.CANCELLING) {
-            return order.getStatus();
+        if (order.hasCoupon()) {
+            promotionApiClient.releaseCoupon(orderNo);
         }
-        return processCancel(order);
+        productApiClient.releaseReservation(orderNo);
+
+        orderService.markCancelled(orderNo);
+        log.debug("[주문 취소] 취소 완료 orderNo={}", orderNo);
+        return OrderStatus.CANCELLED;
     }
 
     // 이미 취소했거나 취소 중인 주문의 재요청은 오류 없이 현재 상태로 응답
